@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { createApp } from '../src/app.js';
+import { createDatabase } from '../src/db/database.js';
+import { seedDatabase } from '../src/db/seed.js';
+
+describe('Workvia API integration', () => {
+  let db;
+  let server;
+  let baseUrl;
+  let token;
+
+  before(async () => {
+    db = createDatabase(':memory:');
+    seedDatabase(db);
+    const app = createApp(db);
+    await new Promise((resolve) => {
+      server = app.listen(0, '127.0.0.1', () => {
+        const { port } = server.address();
+        baseUrl = `http://127.0.0.1:${port}`;
+        resolve();
+      });
+    });
+  });
+
+  after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    db.close();
+  });
+
+  it('returns health status', async () => {
+    const res = await fetch(`${baseUrl}/api/health`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.status, 'ok');
+    assert.equal(body.service, 'workvia-api');
+  });
+
+  it('logs in seeded demo user and rejects unauthenticated requests', async () => {
+    const unauth = await fetch(`${baseUrl}/api/projects`);
+    assert.equal(unauth.status, 401);
+
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@workvia.app', password: 'workvia123' }),
+    });
+    assert.equal(loginRes.status, 200);
+    const loginBody = await loginRes.json();
+    assert.ok(loginBody.token);
+    assert.equal(loginBody.user.email, 'demo@workvia.app');
+    token = loginBody.token;
+  });
+
+  it('creates a project, creates/updates/comments/deletes a task', async () => {
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    const wsRes = await fetch(`${baseUrl}/api/workspaces`, { headers });
+    assert.equal(wsRes.status, 200);
+    const { workspaces } = await wsRes.json();
+    assert.ok(workspaces.length >= 1);
+
+    const projRes = await fetch(`${baseUrl}/api/projects`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        workspaceId: workspaces[0].id,
+        name: 'Mobile Companion',
+        description: 'iOS and Android client',
+        color: '#f59e0b',
+      }),
+    });
+    assert.equal(projRes.status, 201);
+    const { project } = await projRes.json();
+
+    const taskRes = await fetch(`${baseUrl}/api/tasks`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        projectId: project.id,
+        title: 'Set up push notifications',
+        priority: 'high',
+        status: 'todo',
+      }),
+    });
+    assert.equal(taskRes.status, 201);
+    const { task } = await taskRes.json();
+    assert.equal(task.status, 'todo');
+
+    const patchRes = await fetch(`${baseUrl}/api/tasks/${task.id}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ status: 'done' }),
+    });
+    assert.equal(patchRes.status, 200);
+    const updated = await patchRes.json();
+    assert.equal(updated.task.status, 'done');
+
+    const commentRes = await fetch(`${baseUrl}/api/tasks/${task.id}/comments`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ body: 'Verified on test device.' }),
+    });
+    assert.equal(commentRes.status, 201);
+
+    const detailRes = await fetch(`${baseUrl}/api/tasks/${task.id}`, { headers });
+    const detail = await detailRes.json();
+    assert.equal(detail.task.comments.length, 1);
+
+    const delRes = await fetch(`${baseUrl}/api/tasks/${task.id}`, { method: 'DELETE', headers });
+    assert.equal(delRes.status, 204);
+  });
+});

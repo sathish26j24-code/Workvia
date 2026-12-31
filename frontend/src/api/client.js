@@ -1,0 +1,60 @@
+const TOKEN_KEY = 'workvia_token';
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token) {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+async function request(path, options = {}) {
+  const token = getToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const response = await fetch(`/api${path}`, { ...options, headers });
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'Request failed');
+  }
+  return data;
+}
+
+export const api = {
+  login: (payload) => request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
+  register: (payload) => request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  me: () => request('/auth/me'),
+  listUsers: () => request('/auth/users'),
+  listWorkspaces: () => request('/workspaces'),
+  createWorkspace: (payload) => request('/workspaces', { method: 'POST', body: JSON.stringify(payload) }),
+  listProjects: (workspaceId) =>
+    request(`/projects${workspaceId ? `?workspaceId=${workspaceId}` : ''}`),
+  createProject: (payload) => request('/projects', { method: 'POST', body: JSON.stringify(payload) }),
+  listTasks: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, val]) => {
+      if (val !== undefined && val !== null && val !== '') query.set(key, String(val));
+    });
+    const qs = query.toString();
+    return request(`/tasks${qs ? `?${qs}` : ''}`);
+  },
+  getTask: (id) => request(`/tasks/${id}`),
+  createTask: (payload) => request('/tasks', { method: 'POST', body: JSON.stringify(payload) }),
+  updateTask: (id, payload) => request(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteTask: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
+  addComment: (taskId, body) =>
+    request(`/tasks/${taskId}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
+};

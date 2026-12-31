@@ -1,0 +1,42 @@
+import cors from 'cors';
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { env } from './config/env.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createProjectRouter } from './modules/projects/project.routes.js';
+import { createTaskRouter } from './modules/tasks/task.routes.js';
+import { createWorkspaceRouter } from './modules/workspaces/workspace.routes.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export function createApp(db) {
+  const app = express();
+
+  app.use(cors({ origin: env.corsOrigin, credentials: true }));
+  app.use(express.json());
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', service: 'workvia-api', timestamp: new Date().toISOString() });
+  });
+
+  app.use('/api/auth', createAuthRouter(db));
+  app.use('/api/workspaces', createWorkspaceRouter(db));
+  app.use('/api/projects', createProjectRouter(db));
+  app.use('/api/tasks', createTaskRouter(db));
+
+  // Serve built frontend in production when present
+  const frontendDist = path.resolve(__dirname, '../../frontend/dist');
+  if (fs.existsSync(frontendDist)) {
+    app.use(express.static(frontendDist));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) return next();
+      return res.sendFile(path.join(frontendDist, 'index.html'));
+    });
+  }
+
+  app.use(errorHandler);
+  return app;
+}

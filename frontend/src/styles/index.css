@@ -420,6 +420,64 @@ button {
   color: var(--text-secondary);
 }
 
+/* Reusable UI Primitives */
+.ui-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.ui-card-interactive {
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.ui-card-interactive:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-blue);
+}
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: capitalize;
+  border: 1px solid transparent;
+}
+
+.ui-badge-neutral {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+}
+
+.ui-badge-blue {
+  background: var(--bg-blue-tint);
+  color: var(--brand);
+  border-color: var(--border-blue);
+}
+
+.ui-badge-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.ui-badge-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.ui-badge-success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
 /* Stats */
 .stats-grid {
   display: grid;
@@ -428,11 +486,14 @@ button {
 }
 
 .stat-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: 16px 18px;
-  box-shadow: var(--shadow-sm);
+}
+
+.stat-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .stat-label {
@@ -441,11 +502,40 @@ button {
   color: var(--text-muted);
 }
 
+.stat-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+}
+
+.stat-icon-blue {
+  background: var(--bg-blue-tint);
+  color: var(--brand);
+}
+
+.stat-icon-neutral {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+}
+
+.stat-icon-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.stat-icon-success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
 .stat-value {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--text-navy);
 }
 
@@ -485,22 +575,11 @@ button {
 }
 
 .task-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 14px;
-  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
-}
-
-.task-card:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-  border-color: var(--border-blue);
 }
 
 .task-card-top {

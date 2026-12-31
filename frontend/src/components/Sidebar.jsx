@@ -1,5 +1,6 @@
 import { FolderKanban, Layers, LogOut, Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { IconButton } from './ui/index.js';
 
 export function Sidebar({
   workspaces,
@@ -51,9 +52,7 @@ export function Sidebar({
       <div>
         <div className="sidebar-section-header">
           <span>Projects</span>
-          <button type="button" className="icon-btn" onClick={onNewProject} title="New project">
-            <Plus size={15} />
-          </button>
+          <IconButton icon={Plus} size={15} label="New project" onClick={onNewProject} />
         </div>
         <div className="nav-list">
           <button
@@ -85,7 +84,7 @@ export function Sidebar({
 
       <div className="sidebar-footer">
         <div className="user-chip">
-          <div className="avatar" style={{ background: user?.avatarColor || '#6366f1' }}>
+          <div className="avatar" style={{ background: user?.avatarColor || '#2563eb' }}>
             {initials}
           </div>
           <div className="user-meta">
@@ -93,9 +92,7 @@ export function Sidebar({
             <div className="user-email">{user?.email}</div>
           </div>
         </div>
-        <button type="button" className="icon-btn" onClick={logout} title="Sign out">
-          <LogOut size={16} />
-        </button>
+        <IconButton icon={LogOut} size={16} label="Sign out" onClick={logout} />
       </div>
     </aside>
   );

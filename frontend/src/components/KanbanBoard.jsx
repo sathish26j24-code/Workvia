@@ -1,21 +1,30 @@
-import { Calendar, MessageSquare } from 'lucide-react';
+import { Calendar, CheckCircle2, CircleDashed, Clock, MessageSquare } from 'lucide-react';
+import { Badge, Card } from './ui/index.js';
 
 const COLUMNS = [
-  { key: 'todo', label: 'To Do', dot: '#94a3b8' },
-  { key: 'in_progress', label: 'In Progress', dot: '#f59e0b' },
-  { key: 'done', label: 'Done', dot: '#10b981' },
+  { key: 'todo', label: 'To Do', icon: CircleDashed, iconColor: 'var(--text-muted)' },
+  { key: 'in_progress', label: 'In Progress', icon: Clock, iconColor: 'var(--warning)' },
+  { key: 'done', label: 'Done', icon: CheckCircle2, iconColor: 'var(--success)' },
 ];
+
+const PRIORITY_TONE = {
+  low: 'neutral',
+  medium: 'blue',
+  high: 'warning',
+  urgent: 'danger',
+};
 
 export function KanbanBoard({ tasks, onSelectTask, onMoveTask }) {
   return (
     <section className="kanban-grid">
       {COLUMNS.map((col) => {
         const colTasks = tasks.filter((t) => t.status === col.key);
+        const ColIcon = col.icon;
         return (
           <div key={col.key} className="kanban-column">
             <div className="kanban-column-header">
               <span className="kanban-column-title">
-                <span className="dot" style={{ background: col.dot }} />
+                <ColIcon size={15} strokeWidth={2.2} color={col.iconColor} />
                 {col.label}
               </span>
               <span className="count-pill">{colTasks.length}</span>
@@ -25,8 +34,9 @@ export function KanbanBoard({ tasks, onSelectTask, onMoveTask }) {
               <div className="empty-state">No tasks in {col.label}</div>
             ) : (
               colTasks.map((task) => (
-                <article
+                <Card
                   key={task.id}
+                  interactive
                   className="task-card"
                   onClick={() => onSelectTask(task)}
                 >
@@ -35,9 +45,9 @@ export function KanbanBoard({ tasks, onSelectTask, onMoveTask }) {
                       <span className="dot" style={{ background: task.projectColor }} />
                       {task.projectName}
                     </span>
-                    <span className={`priority-badge priority-${task.priority}`}>
+                    <Badge tone={PRIORITY_TONE[task.priority] || 'neutral'}>
                       {task.priority}
-                    </span>
+                    </Badge>
                   </div>
 
                   <div className="task-title">{task.title}</div>
@@ -47,12 +57,12 @@ export function KanbanBoard({ tasks, onSelectTask, onMoveTask }) {
                     <div className="task-meta-group">
                       {task.dueDate && (
                         <span className="task-meta-item">
-                          <Calendar size={12} />
+                          <Calendar size={12} strokeWidth={2} />
                           {task.dueDate}
                         </span>
                       )}
                       <span className="task-meta-item">
-                        <MessageSquare size={12} />
+                        <MessageSquare size={12} strokeWidth={2} />
                         {task.commentCount || 0}
                       </span>
                     </div>
@@ -75,7 +85,7 @@ export function KanbanBoard({ tasks, onSelectTask, onMoveTask }) {
                       )}
                     </div>
                   </div>
-                </article>
+                </Card>
               ))
             )}
           </div>

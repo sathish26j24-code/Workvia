@@ -1,4 +1,5 @@
 import { Plus, Search } from 'lucide-react';
+import { Button } from './ui/index.js';
 
 export function Header({
   title,
@@ -40,10 +41,9 @@ export function Header({
           <option value="low">Low</option>
         </select>
 
-        <button type="button" className="btn btn-primary" onClick={onNewTask}>
-          <Plus size={16} />
+        <Button variant="primary" icon={Plus} onClick={onNewTask}>
           New Task
-        </button>
+        </Button>
       </div>
     </header>
   );

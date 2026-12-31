@@ -1,3 +1,6 @@
+import { CheckCircle2, CircleDashed, Clock, ListTodo } from 'lucide-react';
+import { StatCard } from './ui/index.js';
+
 export function StatsBar({ tasks }) {
   const total = tasks.length;
   const todo = tasks.filter((t) => t.status === 'todo').length;
@@ -7,22 +10,10 @@ export function StatsBar({ tasks }) {
 
   return (
     <section className="stats-grid" aria-label="Task metrics">
-      <div className="stat-card">
-        <div className="stat-label">Total Tasks</div>
-        <div className="stat-value">{total}</div>
-      </div>
-      <div className="stat-card">
-        <div className="stat-label">To Do</div>
-        <div className="stat-value">{todo}</div>
-      </div>
-      <div className="stat-card">
-        <div className="stat-label">In Progress</div>
-        <div className="stat-value">{inProgress}</div>
-      </div>
-      <div className="stat-card">
-        <div className="stat-label">Completion</div>
-        <div className="stat-value">{completion}%</div>
-      </div>
+      <StatCard label="Total Tasks" value={total} icon={ListTodo} tone="blue" />
+      <StatCard label="To Do" value={todo} icon={CircleDashed} tone="neutral" />
+      <StatCard label="In Progress" value={inProgress} icon={Clock} tone="warning" />
+      <StatCard label="Completion" value={`${completion}%`} icon={CheckCircle2} tone="success" />
     </section>
   );
 }

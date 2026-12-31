@@ -6,8 +6,10 @@ import {
   Mail,
   Phone,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
+  UserPlus,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge, Button, Card, IconButton, Modal } from './ui/index.js';
@@ -111,6 +113,9 @@ export function WorkshopOrganizersPage({ users = [] }) {
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newCategory, setNewCategory] = useState('Engineering');
+  const [newStatus, setNewStatus] = useState('Active');
+  const [newWorkshops, setNewWorkshops] = useState('1');
+  const [newNotes, setNewNotes] = useState('');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -145,6 +150,16 @@ export function WorkshopOrganizersPage({ users = [] }) {
     setOrganizers((prev) => prev.filter((org) => org.id !== id));
   }
 
+  function resetAddForm() {
+    setNewName('');
+    setNewEmail('');
+    setNewPhone('');
+    setNewCategory('Engineering');
+    setNewStatus('Active');
+    setNewWorkshops('1');
+    setNewNotes('');
+  }
+
   function handleAddOrganizer(e) {
     e.preventDefault();
     setOrganizers((prev) => [
@@ -154,16 +169,14 @@ export function WorkshopOrganizersPage({ users = [] }) {
         email: newEmail.trim(),
         phone: newPhone.trim() || '+1 (555) 000-0000',
         category: newCategory,
-        status: 'Active',
-        workshops: 0,
+        status: newStatus,
+        workshops: Math.max(0, Number(newWorkshops) || 0),
+        notes: newNotes.trim(),
         avatarColor: '#2563eb',
       },
       ...prev,
     ]);
-    setNewName('');
-    setNewEmail('');
-    setNewPhone('');
-    setNewCategory('Engineering');
+    resetAddForm();
     setPage(1);
     setAddOpen(false);
   }
@@ -400,21 +413,22 @@ export function WorkshopOrganizersPage({ users = [] }) {
       )}
 
       {addOpen && (
-        <Modal title="Add Workshop Organizer" onClose={() => setAddOpen(false)}>
+        <Modal title="Add Organizer" onClose={() => setAddOpen(false)}>
           <form className="form-grid" onSubmit={handleAddOrganizer}>
-            <div className="field">
-              <label htmlFor="new-org-name">Full Name</label>
-              <input
-                id="new-org-name"
-                required
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="e.g. Jordan Lee"
-              />
-            </div>
-            <div className="form-row">
+            <div className="organizer-form-grid">
               <div className="field">
-                <label htmlFor="new-org-email">Email</label>
+                <label htmlFor="new-org-name">Full Name</label>
+                <input
+                  id="new-org-name"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Jordan Lee"
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="new-org-email">Email Address</label>
                 <input
                   id="new-org-email"
                   type="email"
@@ -424,38 +438,81 @@ export function WorkshopOrganizersPage({ users = [] }) {
                   placeholder="jordan@workvia.app"
                 />
               </div>
+
               <div className="field">
-                <label htmlFor="new-org-phone">Phone</label>
+                <label htmlFor="new-org-phone">Phone Number</label>
                 <input
                   id="new-org-phone"
                   type="tel"
+                  required
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
                   placeholder="+1 (555) 234-5678"
                 />
               </div>
+
+              <div className="field">
+                <label htmlFor="new-org-cat">Category</label>
+                <select
+                  id="new-org-cat"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field">
+                <label htmlFor="new-org-status">Status</label>
+                <select
+                  id="new-org-status"
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value)}
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field">
+                <label htmlFor="new-org-workshops">Assigned Workshops</label>
+                <input
+                  id="new-org-workshops"
+                  type="number"
+                  min={0}
+                  max={99}
+                  value={newWorkshops}
+                  onChange={(e) => setNewWorkshops(e.target.value)}
+                />
+              </div>
+
+              <div className="field field-span-2">
+                <label htmlFor="new-org-notes">Organizer Notes</label>
+                <textarea
+                  id="new-org-notes"
+                  value={newNotes}
+                  onChange={(e) => setNewNotes(e.target.value)}
+                  placeholder="Role responsibilities, specialization, or availability..."
+                />
+              </div>
             </div>
-            <div className="field">
-              <label htmlFor="new-org-cat">Category</label>
-              <select
-                id="new-org-cat"
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
+
             <div className="modal-actions">
-              <span />
+              <Button type="button" variant="secondary" icon={RotateCcw} onClick={resetAddForm}>
+                Reset
+              </Button>
               <div style={{ display: 'flex', gap: 8 }}>
-                <Button variant="secondary" onClick={() => setAddOpen(false)}>
+                <Button type="button" variant="secondary" onClick={() => setAddOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary">
+                <Button type="submit" variant="primary" icon={UserPlus}>
                   Add Organizer
                 </Button>
               </div>

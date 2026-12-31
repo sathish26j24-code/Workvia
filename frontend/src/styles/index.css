@@ -563,6 +563,10 @@ button {
   gap: 12px;
 }
 
+.field-span-2 {
+  grid-column: span 2;
+}
+
 .organizer-actions {
   margin-top: auto;
   display: flex;
@@ -1961,6 +1965,9 @@ button {
   .stats-grid,
   .organizer-form-grid {
     grid-template-columns: 1fr;
+  }
+  .field-span-2 {
+    grid-column: span 1;
   }
   .form-row {
     grid-template-columns: 1fr;

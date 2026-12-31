@@ -1951,6 +1951,68 @@ button {
   color: var(--text-secondary);
 }
 
+/* Workshop Management Cards & View Toggle */
+.view-toggle {
+  display: inline-flex;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+
+.view-toggle-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 6px;
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.view-toggle-btn.active {
+  background: var(--bg-blue-tint);
+  color: var(--brand);
+}
+
+.workshop-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workshop-name-row h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-navy);
+}
+
+.workshop-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.workshop-meta-list span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.workshop-card-actions {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .error-banner {
   background: var(--danger-bg);
   color: var(--danger);

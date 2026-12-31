@@ -12,6 +12,7 @@ import { Sidebar } from '../components/Sidebar.jsx';
 import { StatsBar } from '../components/StatsBar.jsx';
 import { TaskModal } from '../components/TaskModal.jsx';
 import { WorkshopOrganizersPage } from '../components/WorkshopOrganizersPage.jsx';
+import { WorkshopsPage } from '../components/WorkshopsPage.jsx';
 import { Badge, Button, Card } from '../components/ui/index.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -209,52 +210,7 @@ export function Dashboard() {
 
           {activeSection === 'organizers' && <WorkshopOrganizersPage users={users} />}
 
-          {activeSection === 'workshops' && (
-            <div className="content-section">
-              <div className="section-header">
-                <h2 className="section-title">Workshops & Projects</h2>
-                <Button variant="primary" icon={Plus} onClick={() => setProjectModalOpen(true)}>
-                  New Workshop
-                </Button>
-              </div>
-              <div className="directory-grid">
-                {projects.map((proj) => {
-                  const total = proj.totalTasks || 0;
-                  const completed = proj.completedTasks || 0;
-                  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-                  return (
-                    <Card
-                      key={proj.id}
-                      interactive
-                      className="workshop-card"
-                      onClick={() => {
-                        setActiveProjectId(proj.id);
-                        setActiveSection('dashboard');
-                      }}
-                    >
-                      <div className="task-card-top">
-                        <span className="project-badge">
-                          <span className="dot" style={{ background: proj.color }} />
-                          <strong>{proj.name}</strong>
-                        </span>
-                        <Badge tone="blue">{pct}% done</Badge>
-                      </div>
-                      <p className="task-desc">{proj.description || 'Active workspace workshop'}</p>
-                      <div className="workshop-progress-track">
-                        <div
-                          className="workshop-progress-fill"
-                          style={{ width: `${pct}%`, background: proj.color }}
-                        />
-                      </div>
-                      <span className="section-meta">
-                        {completed} of {total} tasks completed
-                      </span>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          {activeSection === 'workshops' && <WorkshopsPage users={users} />}
 
           {activeSection === 'community' && <CommunityNeedsPage />}
 

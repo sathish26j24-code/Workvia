@@ -16,7 +16,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorBanner, IconButton, Modal, TableSkeleton } from './ui/index.js';
 
 const CATEGORY_TONE = {
   Engineering: 'blue',
@@ -109,6 +109,7 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
   const [organizers, setOrganizers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -131,6 +132,7 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
 
   const fetchOrganizers = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await api.listOrganizers({
         search,
@@ -144,11 +146,11 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
       setOrganizers(res.organizers);
       if (res.pagination) setPagination(res.pagination);
     } catch (err) {
-      showToast({ title: 'Failed to load organizers', message: err.message, tone: 'danger' });
+      setLoadError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [search, categoryFilter, statusFilter, sortBy, sortOrder, page, showToast]);
+  }, [search, categoryFilter, statusFilter, sortBy, sortOrder, page]);
 
   useEffect(() => {
     fetchOrganizers();
@@ -346,6 +348,8 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
         </div>
       </Card>
 
+      <ErrorBanner message={loadError} onRetry={fetchOrganizers} />
+
       {/* Clean White Data Table */}
       <Card className="table-card">
         <div className="table-scroll">
@@ -378,15 +382,25 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="empty-state">
-                    Loading organizers from database...
-                  </td>
-                </tr>
+                <TableSkeleton rows={5} cols={6} />
               ) : pageRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="empty-state">
-                    No workshop organizers match your current filters.
+                  <td colSpan={6}>
+                    <EmptyState
+                      title="No organizers found"
+                      description="Try clearing your search or category filters, or add a new organizer."
+                      actionLabel={search || categoryFilter || statusFilter ? 'Reset Filters' : 'Add Organizer'}
+                      onAction={() => {
+                        if (search || categoryFilter || statusFilter) {
+                          setSearch('');
+                          setCategoryFilter('');
+                          setStatusFilter('');
+                          setPage(1);
+                        } else {
+                          openAddModal();
+                        }
+                      }}
+                    />
                   </td>
                 </tr>
               ) : (

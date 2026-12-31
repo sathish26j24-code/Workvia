@@ -2030,6 +2030,49 @@ button {
   gap: 4px;
 }
 
+/* Loading Skeletons, Empty States & Error Banners */
+.ui-skeleton {
+  display: inline-block;
+  background: linear-gradient(90deg, var(--bg-muted) 25%, #e6ecf5 50%, var(--bg-muted) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.ui-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px 20px;
+  gap: 8px;
+}
+
+.ui-empty-state strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-navy);
+}
+
+.ui-empty-state p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  max-width: 340px;
+}
+
+.ui-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .error-banner {
   background: var(--danger-bg);
   color: var(--danger);

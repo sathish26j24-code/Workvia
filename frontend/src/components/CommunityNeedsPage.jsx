@@ -9,7 +9,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorBanner, IconButton, Modal, TableSkeleton } from './ui/index.js';
 
 const INITIAL_NEEDS = [
   {
@@ -90,6 +90,7 @@ export function CommunityNeedsPage({ onActivityChange }) {
   const { showToast } = useToast();
   const [needs, setNeeds] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
@@ -108,12 +109,13 @@ export function CommunityNeedsPage({ onActivityChange }) {
   const [status, setStatus] = useState('Open');
 
   useEffect(() => {
+    setLoadError('');
     api
       .listCommunityNeeds()
       .then((res) => setNeeds(res.needs))
-      .catch((err) => showToast({ title: 'Failed to load community needs', message: err.message, tone: 'danger' }))
+      .catch((err) => setLoadError(err.message))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -328,6 +330,19 @@ export function CommunityNeedsPage({ onActivityChange }) {
         </div>
       </Card>
 
+      <ErrorBanner
+        message={loadError}
+        onRetry={() => {
+          setLoading(true);
+          setLoadError('');
+          api
+            .listCommunityNeeds()
+            .then((res) => setNeeds(res.needs))
+            .catch((err) => setLoadError(err.message))
+            .finally(() => setLoading(false));
+        }}
+      />
+
       {/* Organized Records White Table */}
       <Card className="table-card">
         <div className="table-scroll">
@@ -344,15 +359,16 @@ export function CommunityNeedsPage({ onActivityChange }) {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="empty-state">
-                    Loading community needs from database...
-                  </td>
-                </tr>
+                <TableSkeleton rows={5} cols={6} />
               ) : sortedFiltered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="empty-state">
-                    No community needs match your current search or filters.
+                  <td colSpan={6}>
+                    <EmptyState
+                      title="No community needs found"
+                      description="Try clearing your filters or log a new community need."
+                      actionLabel="Log Community Need"
+                      onAction={openAddModal}
+                    />
                   </td>
                 </tr>
               ) : (

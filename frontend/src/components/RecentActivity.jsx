@@ -1,6 +1,6 @@
 import { Activity, CalendarClock, Globe, UserCheck, UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { Badge, Card } from './ui/index.js';
+import { Badge, Card, EmptyState } from './ui/index.js';
 
 const CATEGORIES = [
   { key: 'all', label: 'All' },
@@ -51,7 +51,10 @@ export function RecentActivity({ activities = [] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="empty-state">No activity recorded in this category.</div>
+        <EmptyState
+          title="No recent activity"
+          description="Activity from tasks, organizers, workshops, and community needs will appear here."
+        />
       ) : (
         <div className="activity-list">
           {filtered.slice(0, 6).map((item) => {

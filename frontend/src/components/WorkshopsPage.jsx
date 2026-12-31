@@ -12,7 +12,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
+import { Badge, Button, Card, CardGridSkeleton, ConfirmDialog, EmptyState, ErrorBanner, IconButton, Modal, TableSkeleton } from './ui/index.js';
 
 const INITIAL_WORKSHOPS = [
   {
@@ -78,6 +78,7 @@ export function WorkshopsPage({ users = [], onActivityChange }) {
   const { showToast } = useToast();
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -99,6 +100,7 @@ export function WorkshopsPage({ users = [], onActivityChange }) {
 
   const fetchWorkshops = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await api.listWorkshops({
         search,
@@ -111,11 +113,11 @@ export function WorkshopsPage({ users = [], onActivityChange }) {
       });
       setWorkshops(res.workshops);
     } catch (err) {
-      showToast({ title: 'Failed to load workshops', message: err.message, tone: 'danger' });
+      setLoadError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [search, categoryFilter, statusFilter, sortBy, sortOrder, page, showToast]);
+  }, [search, categoryFilter, statusFilter, sortBy, sortOrder, page]);
 
   useEffect(() => {
     fetchWorkshops();
@@ -297,13 +299,30 @@ export function WorkshopsPage({ users = [], onActivityChange }) {
         </div>
       </Card>
 
+      <ErrorBanner message={loadError} onRetry={fetchWorkshops} />
+
       {loading ? (
-        <Card className="empty-state">Loading workshops from database...</Card>
+        viewMode === 'cards' ? (
+          <CardGridSkeleton count={3} />
+        ) : (
+          <Card className="table-card">
+            <table className="data-table">
+              <tbody>
+                <TableSkeleton rows={4} cols={6} />
+              </tbody>
+            </table>
+          </Card>
+        )
       ) : viewMode === 'cards' ? (
         <div className="directory-grid">
           {filtered.length === 0 ? (
-            <Card className="empty-state" style={{ gridColumn: '1 / -1' }}>
-              No workshops match your current filters.
+            <Card style={{ gridColumn: '1 / -1' }}>
+              <EmptyState
+                title="No workshops found"
+                description="Adjust your search or filters, or schedule a new workshop."
+                actionLabel="New Workshop"
+                onAction={openAddModal}
+              />
             </Card>
           ) : (
             filtered.map((w) => (

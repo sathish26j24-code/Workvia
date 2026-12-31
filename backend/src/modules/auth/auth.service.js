@@ -18,6 +18,7 @@ function sanitizeUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
+    phone: user.phone || '',
     role: user.role,
     avatarColor: user.avatar_color,
     createdAt: user.created_at,
@@ -26,7 +27,7 @@ function sanitizeUser(user) {
 
 export function createAuthService(db) {
   return {
-    register({ name, email, password }) {
+    register({ name, email, phone = '', password }) {
       const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
       if (existing) {
         throw new AppError('An account with this email already exists', 409);
@@ -35,8 +36,8 @@ export function createAuthService(db) {
       const passwordHash = bcrypt.hashSync(password, 10);
       const avatarColor = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
       const result = db
-        .prepare('INSERT INTO users (name, email, password_hash, role, avatar_color) VALUES (?, ?, ?, ?, ?)')
-        .run(name, email, passwordHash, 'member', avatarColor);
+        .prepare('INSERT INTO users (name, email, phone, password_hash, role, avatar_color) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(name, email, phone, passwordHash, 'member', avatarColor);
 
       const userId = Number(result.lastInsertRowid);
 

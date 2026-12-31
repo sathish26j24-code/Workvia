@@ -27,8 +27,8 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
-  async function register(name, email, password) {
-    const data = await api.register({ name, email, password });
+  async function register(name, email, phone, password) {
+    const data = await api.register({ name, email, phone, password });
     setToken(data.token);
     setUser(data.user);
     return data.user;

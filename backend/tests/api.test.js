@@ -113,4 +113,21 @@ describe('Workvia API integration', () => {
     const delRes = await fetch(`${baseUrl}/api/tasks/${task.id}`, { method: 'DELETE', headers });
     assert.equal(delRes.status, 204);
   });
+
+  it('registers a new user with phone number', async () => {
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Jordan Lee',
+        email: 'jordan@workvia.app',
+        phone: '+1 555 010 9988',
+        password: 'StrongPassword!9',
+      }),
+    });
+    assert.equal(regRes.status, 201);
+    const regBody = await regRes.json();
+    assert.ok(regBody.token);
+    assert.equal(regBody.user.phone, '+1 555 010 9988');
+  });
 });

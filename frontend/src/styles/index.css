@@ -1004,6 +1004,67 @@ button {
   background: var(--bg-blue-tint);
 }
 
+/* Password Strength Indicator */
+.strength-meter {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.strength-bars {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.strength-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  transition: background var(--transition-fast);
+}
+
+.strength-danger {
+  background: var(--danger);
+}
+
+.strength-warning {
+  background: var(--warning);
+}
+
+.strength-blue {
+  background: var(--brand);
+}
+
+.strength-success {
+  background: var(--success);
+}
+
+.strength-label {
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 44px;
+  text-align: right;
+}
+
+.strength-text-danger {
+  color: var(--danger);
+}
+
+.strength-text-warning {
+  color: var(--warning);
+}
+
+.strength-text-blue {
+  color: var(--brand);
+}
+
+.strength-text-success {
+  color: var(--success);
+}
+
 .error-banner {
   background: var(--danger-bg);
   color: var(--danger);

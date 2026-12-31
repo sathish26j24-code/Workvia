@@ -18,5 +18,12 @@ export function createDatabase(dbPath) {
   const db = new DatabaseSync(dbPath);
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   db.exec(schema);
+
+  // Ensure phone column exists for databases created before Prompt 7
+  const columns = db.prepare('PRAGMA table_info(users)').all();
+  if (!columns.some((col) => col.name === 'phone')) {
+    db.exec("ALTER TABLE users ADD COLUMN phone TEXT NOT NULL DEFAULT ''");
+  }
+
   return db;
 }

@@ -130,4 +130,40 @@ describe('Workvia API integration', () => {
     assert.ok(regBody.token);
     assert.equal(regBody.user.phone, '+1 555 010 9988');
   });
+
+  it('completes forgot-password email verification and password reset flow', async () => {
+    const forgotRes = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'maya@workvia.app' }),
+    });
+    assert.equal(forgotRes.status, 200);
+    const { devCode } = await forgotRes.json();
+    assert.equal(devCode.length, 6);
+
+    const verifyRes = await fetch(`${baseUrl}/api/auth/verify-reset-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'maya@workvia.app', code: devCode }),
+    });
+    assert.equal(verifyRes.status, 200);
+
+    const resetRes = await fetch(`${baseUrl}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'maya@workvia.app',
+        code: devCode,
+        newPassword: 'NewSecurePassword9!',
+      }),
+    });
+    assert.equal(resetRes.status, 200);
+
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'maya@workvia.app', password: 'NewSecurePassword9!' }),
+    });
+    assert.equal(loginRes.status, 200);
+  });
 });

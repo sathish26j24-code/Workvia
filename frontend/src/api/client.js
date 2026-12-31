@@ -36,6 +36,15 @@ async function request(path, options = {}) {
 export const api = {
   login: (payload) => request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   register: (payload) => request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  forgotPassword: (email) =>
+    request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+  verifyResetCode: (email, code) =>
+    request('/auth/verify-reset-code', { method: 'POST', body: JSON.stringify({ email, code }) }),
+  resetPassword: (email, code, newPassword) =>
+    request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, code, newPassword }),
+    }),
   me: () => request('/auth/me'),
   listUsers: () => request('/auth/users'),
   listWorkspaces: () => request('/workspaces'),

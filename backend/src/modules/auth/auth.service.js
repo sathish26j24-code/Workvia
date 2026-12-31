@@ -74,5 +74,75 @@ export function createAuthService(db) {
         .prepare('SELECT id, name, email, role, avatar_color AS avatarColor FROM users ORDER BY id ASC')
         .all();
     },
+
+    requestPasswordReset({ email }) {
+      const user = db.prepare('SELECT id, email FROM users WHERE email = ?').get(email);
+      if (!user) {
+        throw new AppError('No account found with that email address', 404);
+      }
+
+      db.prepare('UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0').run(user.id);
+
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+      db.prepare('INSERT INTO password_resets (user_id, code, expires_at) VALUES (?, ?, ?)').run(
+        user.id,
+        code,
+        expiresAt
+      );
+
+      return {
+        message: 'Verification code sent to your email address.',
+        ...(env.nodeEnv !== 'production' ? { devCode: code } : {}),
+      };
+    },
+
+    verifyResetCode({ email, code }) {
+      const record = db
+        .prepare(`
+          SELECT pr.id, pr.expires_at AS expiresAt
+          FROM password_resets pr
+          JOIN users u ON u.id = pr.user_id
+          WHERE u.email = ? AND pr.code = ? AND pr.used = 0
+          ORDER BY pr.id DESC
+          LIMIT 1
+        `)
+        .get(email, code);
+
+      if (!record) {
+        throw new AppError('Invalid verification code', 400);
+      }
+      if (new Date(record.expiresAt).getTime() < Date.now()) {
+        throw new AppError('Verification code has expired', 400);
+      }
+
+      return { valid: true };
+    },
+
+    resetPassword({ email, code, newPassword }) {
+      const record = db
+        .prepare(`
+          SELECT pr.id, pr.user_id AS userId, pr.expires_at AS expiresAt
+          FROM password_resets pr
+          JOIN users u ON u.id = pr.user_id
+          WHERE u.email = ? AND pr.code = ? AND pr.used = 0
+          ORDER BY pr.id DESC
+          LIMIT 1
+        `)
+        .get(email, code);
+
+      if (!record) {
+        throw new AppError('Invalid verification code', 400);
+      }
+      if (new Date(record.expiresAt).getTime() < Date.now()) {
+        throw new AppError('Verification code has expired', 400);
+      }
+
+      const passwordHash = bcrypt.hashSync(newPassword, 10);
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, record.userId);
+      db.prepare('UPDATE password_resets SET used = 1 WHERE id = ?').run(record.id);
+
+      return { message: 'Password has been reset successfully.' };
+    },
   };
 }

@@ -35,5 +35,32 @@ export function createAuthController(authService) {
         next(err);
       }
     },
+
+    forgotPassword(req, res, next) {
+      try {
+        const data = authService.requestPasswordReset(req.validated);
+        res.json(data);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    verifyResetCode(req, res, next) {
+      try {
+        const data = authService.verifyResetCode(req.validated);
+        res.json(data);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    resetPassword(req, res, next) {
+      try {
+        const data = authService.resetPassword(req.validated);
+        res.json(data);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }

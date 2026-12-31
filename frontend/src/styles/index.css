@@ -1065,6 +1065,47 @@ button {
   color: var(--success);
 }
 
+/* Forgot Password Steps & Success Banner */
+.forgot-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.forgot-step {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+}
+
+.forgot-step.active {
+  background: var(--bg-blue-tint);
+  color: var(--brand);
+  border-color: var(--border-blue);
+}
+
+.forgot-step.done {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.success-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
 .error-banner {
   background: var(--danger-bg);
   color: var(--danger);

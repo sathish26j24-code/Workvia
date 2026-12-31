@@ -5,6 +5,7 @@ import { AnalyticsCharts } from '../components/AnalyticsCharts.jsx';
 import { Header } from '../components/Header.jsx';
 import { KanbanBoard } from '../components/KanbanBoard.jsx';
 import { ProjectModal } from '../components/ProjectModal.jsx';
+import { QuickOrganizerForm } from '../components/QuickOrganizerForm.jsx';
 import { RecentActivity } from '../components/RecentActivity.jsx';
 import { Sidebar } from '../components/Sidebar.jsx';
 import { StatsBar } from '../components/StatsBar.jsx';
@@ -135,13 +136,20 @@ export function Dashboard() {
             </div>
           </Card>
 
-          {/* Summary Cards */}
+          {/* Summary Cards (2-col) + Quick Task Organizer Form (2-col) */}
           <div className="content-section">
             <div className="section-header">
-              <h2 className="section-title">Summary</h2>
+              <h2 className="section-title">Organizer Overview</h2>
               <span className="section-meta">{tasks.length} tasks shown</span>
             </div>
-            <StatsBar tasks={tasks} />
+            <div className="organizer-overview-grid">
+              <StatsBar tasks={tasks} />
+              <QuickOrganizerForm
+                projects={projects}
+                defaultProjectId={activeProjectId}
+                onCreated={() => Promise.all([loadTasks(), loadProjects()])}
+              />
+            </div>
           </div>
 
           {/* Analytics Charts & Recent Activity */}

@@ -1,3 +1,5 @@
+import { handleLocalRequest } from './localStore.js';
+
 const TOKEN_KEY = 'workvia_token';
 const API_BASE_KEY = 'workvia_api_base';
 const DEFAULT_NATIVE_API = 'http://10.10.39.166:4000/api';
@@ -43,7 +45,20 @@ async function request(path, options = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(`${getApiBase()}${path}`, { ...options, headers });
+  let response;
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    response = await fetch(`${getApiBase()}${path}`, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+  } catch {
+    // Offline / standalone fallback so the APK works anytime even without a reachable server
+    return handleLocalRequest(path, options, token);
+  }
 
   if (response.status === 204) {
     return null;

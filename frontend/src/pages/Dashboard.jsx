@@ -2,6 +2,7 @@ import { Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { AnalyticsCharts } from '../components/AnalyticsCharts.jsx';
+import { CommunityNeedsPage } from '../components/CommunityNeedsPage.jsx';
 import { Header } from '../components/Header.jsx';
 import { KanbanBoard } from '../components/KanbanBoard.jsx';
 import { ProjectModal } from '../components/ProjectModal.jsx';
@@ -255,28 +256,7 @@ export function Dashboard() {
             </div>
           )}
 
-          {activeSection === 'community' && (
-            <div className="content-section">
-              <div className="section-header">
-                <h2 className="section-title">Community Needs & Updates</h2>
-                <Button
-                  variant="primary"
-                  icon={Plus}
-                  onClick={() => setTaskModalState({ open: true, task: null })}
-                >
-                  Log Need
-                </Button>
-              </div>
-              <div className="insights-layout">
-                <KanbanBoard
-                  tasks={tasks}
-                  onSelectTask={(task) => setTaskModalState({ open: true, task })}
-                  onMoveTask={handleMoveTask}
-                />
-                <RecentActivity activities={activities} />
-              </div>
-            </div>
-          )}
+          {activeSection === 'community' && <CommunityNeedsPage />}
 
           {activeSection === 'reports' && (
             <div className="content-section">

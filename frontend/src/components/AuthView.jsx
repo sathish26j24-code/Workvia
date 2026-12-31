@@ -8,11 +8,12 @@ import {
   Lock,
   Mail,
   Phone,
+  Server,
   Sparkles,
   User,
 } from 'lucide-react';
 import { useState } from 'react';
-import { api } from '../api/client.js';
+import { api, getApiBase, setApiBase } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Button } from './ui/index.js';
 
@@ -46,6 +47,8 @@ export function AuthView() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
+  const [serverUrl, setServerUrl] = useState(() => getApiBase());
 
   const strength = getPasswordStrength(password);
 
@@ -383,6 +386,44 @@ export function AuthView() {
               <code>demo@workvia.app</code>
               <span>/</span>
               <code>workvia123</code>
+            </div>
+          )}
+
+          <div style={{ textAlign: 'center' }}>
+            <button
+              type="button"
+              className="auth-link-btn"
+              style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              onClick={() => setServerOpen((prev) => !prev)}
+            >
+              <Server size={13} />
+              {serverOpen ? 'Hide Server URL' : 'Configure Server URL'}
+            </button>
+          </div>
+
+          {serverOpen && (
+            <div className="field" style={{ background: 'var(--bg-subtle)', padding: 10, borderRadius: 10, border: '1px solid var(--border)' }}>
+              <label htmlFor="api-base-url">Backend API URL</label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  id="api-base-url"
+                  value={serverUrl}
+                  onChange={(e) => setServerUrl(e.target.value)}
+                  placeholder="http://10.10.39.166:4000/api"
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setApiBase(serverUrl);
+                    setServerUrl(getApiBase());
+                    setSuccessMsg(`Server set to ${getApiBase()}`);
+                    setError('');
+                  }}
+                >
+                  Save
+                </Button>
+              </div>
             </div>
           )}
 

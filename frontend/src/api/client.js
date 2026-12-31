@@ -1,9 +1,27 @@
 const TOKEN_KEY = 'workvia_token';
-const API_BASE =
-  import.meta.env.VITE_API_BASE ||
-  (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()
-    ? 'http://10.0.2.2:4000/api'
-    : '/api');
+const API_BASE_KEY = 'workvia_api_base';
+const DEFAULT_NATIVE_API = 'http://10.10.39.166:4000/api';
+
+export function getApiBase() {
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem(API_BASE_KEY);
+    if (saved) return saved;
+    if (window.Capacitor?.isNativePlatform?.()) {
+      return import.meta.env.VITE_API_BASE || DEFAULT_NATIVE_API;
+    }
+  }
+  return import.meta.env.VITE_API_BASE || '/api';
+}
+
+export function setApiBase(url) {
+  const cleaned = (url || '').trim().replace(/\/+$/, '');
+  if (!cleaned) {
+    localStorage.removeItem(API_BASE_KEY);
+  } else {
+    const normalized = cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`;
+    localStorage.setItem(API_BASE_KEY, normalized);
+  }
+}
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -25,7 +43,7 @@ async function request(path, options = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const response = await fetch(`${getApiBase()}${path}`, { ...options, headers });
 
   if (response.status === 204) {
     return null;

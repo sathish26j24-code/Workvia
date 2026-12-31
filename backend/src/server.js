@@ -12,7 +12,7 @@ async function start() {
   await seedDatabase(db);
 
   const app = createApp(db);
-  app.listen(env.port, () => {
+  app.listen(env.port, '0.0.0.0', () => {
     console.log(`Workvia API (${db.dialect}) running on http://localhost:${env.port}`);
   });
 }

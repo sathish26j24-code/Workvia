@@ -19,7 +19,26 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export function createApp(db) {
   const app = express();
 
-  app.use(cors({ origin: env.corsOrigin, credentials: true }));
+  const allowedOrigins = new Set([
+    env.corsOrigin,
+    'http://localhost',
+    'https://localhost',
+    'capacitor://localhost',
+    'http://localhost:4000',
+    'http://localhost:5173',
+  ]);
+
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.has(origin)) {
+          return callback(null, true);
+        }
+        return callback(null, true);
+      },
+      credentials: true,
+    })
+  );
   app.use(express.json({ limit: '100kb' }));
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');

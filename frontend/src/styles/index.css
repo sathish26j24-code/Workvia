@@ -1373,9 +1373,20 @@ button {
 
 .donut-wrap {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 118px;
+  height: 118px;
   flex-shrink: 0;
+}
+
+.donut-segment {
+  cursor: pointer;
+  transition: stroke-width var(--transition-fast), opacity var(--transition-fast);
+}
+
+.donut-segment:hover,
+.donut-segment:focus-visible {
+  outline: none;
+  opacity: 0.9;
 }
 
 .donut-center {
@@ -1385,7 +1396,8 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.1;
+  line-height: 1.15;
+  pointer-events: none;
 }
 
 .donut-center strong {
@@ -1396,24 +1408,44 @@ button {
 }
 
 .donut-center span {
-  font-size: 11px;
+  font-size: 10.5px;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
 .legend-list {
   flex: 1;
-  min-width: 120px;
+  min-width: 130px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
 }
 
 .legend-item {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 12.5px;
   color: var(--text-secondary);
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.legend-interactive:hover,
+.legend-interactive.active {
+  background: var(--bg-blue-tint);
+  border-color: var(--border-blue);
+}
+
+.legend-summary {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
 }
 
 .legend-item strong {
@@ -1427,53 +1459,136 @@ button {
   gap: 8px;
 }
 
+/* Interactive Bar Chart with Light Gridlines & Tooltips */
+.bar-chart-shell {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 156px;
+  padding-top: 14px;
+}
+
+.bar-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 24px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 20px;
+}
+
+.bar-plot-area {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.bar-gridlines {
+  position: absolute;
+  inset: 0 0 24px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.bar-gridline {
+  width: 100%;
+  border-top: 1px dashed var(--border);
+}
+
 .bar-chart {
+  position: relative;
+  z-index: 1;
   flex: 1;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   align-items: end;
-  min-height: 140px;
-  padding-top: 8px;
 }
 
 .bar-col {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 100%;
-}
-
-.bar-count {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-navy);
-  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
 .bar-track {
   flex: 1;
   width: 100%;
-  max-width: 36px;
-  background: var(--bg-muted);
-  border-radius: 8px;
+  max-width: 34px;
+  border-radius: 7px 7px 4px 4px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  min-height: 88px;
+  min-height: 100px;
 }
 
 .bar-fill {
   width: 100%;
-  border-radius: 8px;
-  transition: height var(--transition-base);
+  border-radius: 7px 7px 4px 4px;
+  transition: height var(--transition-base), filter var(--transition-fast), transform var(--transition-fast);
+}
+
+.bar-fill.active {
+  filter: brightness(1.08);
+  transform: scaleX(1.06);
 }
 
 .bar-label {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+/* Professional Chart Tooltips */
+.chart-tooltip {
+  position: absolute;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-surface);
+  color: var(--text-navy);
+  border: 1px solid var(--border-blue);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  animation: fadeIn var(--transition-fast) both;
+}
+
+.chart-tooltip strong {
+  font-weight: 700;
+}
+
+.chart-tooltip span {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.donut-tooltip {
+  left: 50%;
+  top: -12px;
+  transform: translateX(-50%);
+}
+
+.bar-tooltip {
+  left: 50%;
+  top: -32px;
+  transform: translateX(-50%);
 }
 
 .activity-list {

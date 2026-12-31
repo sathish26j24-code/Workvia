@@ -65,8 +65,11 @@ export function Sidebar({
       >
         <div className="sidebar-brand-row">
           <div className="brand" style={{ padding: 0 }}>
-            <div className="brand-mark">W</div>
-            {!collapsed && <span className="brand-name">Workvia</span>}
+            {collapsed ? (
+              <img src="/workvia-logo.png" alt="Workvia" className="brand-logo-compact" />
+            ) : (
+              <img src="/workvia-logo.png" alt="Workvia" className="brand-logo-img" />
+            )}
           </div>
           <IconButton
             icon={collapsed ? PanelLeftOpen : PanelLeftClose}

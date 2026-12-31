@@ -137,8 +137,7 @@ export function AuthView() {
         <div className="auth-card">
           {/* Workvia Logo */}
           <div className="auth-brand-row">
-            <div className="brand-mark auth-logo-mark">W</div>
-            <span className="brand-name">Workvia</span>
+            <img src="/workvia-logo.png" alt="Workvia" className="brand-logo-img" />
             <span className="auth-soft-pill">
               <Sparkles size={12} strokeWidth={2} />
               Workspace

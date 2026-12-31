@@ -12,7 +12,7 @@ export function ProtectedRoute({ children }) {
     return (
       <div className="auth-page" aria-busy="true">
         <div className="session-loading-card">
-          <div className="brand-mark">W</div>
+          <img src="/workvia-logo.png" alt="Workvia" className="brand-logo-img" style={{ height: 28 }} />
           <div>Verifying your Workvia session...</div>
         </div>
       </div>

@@ -160,6 +160,21 @@ button {
   color: var(--text-navy);
 }
 
+.brand-logo-img {
+  height: 36px;
+  width: auto;
+  max-width: 150px;
+  object-fit: contain;
+  display: block;
+}
+
+.brand-logo-compact {
+  height: 26px;
+  width: 44px;
+  object-fit: contain;
+  display: block;
+}
+
 .sidebar-section-header {
   display: flex;
   align-items: center;

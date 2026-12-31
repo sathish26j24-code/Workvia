@@ -1,88 +1,58 @@
 # Workvia
 
-**Workvia** is a modular, full-stack workspace, workshop, and community management platform built with **React + Vite**, **Node.js + Express**, **MySQL / SQLite**, and **Capacitor Android (APK)**.
+> **Workvia** is a modern, full-stack **Workspace, Workshop & Community Management Platform** built with **React + Vite**, **Node.js + Express**, **MySQL / SQLite**, and **Capacitor Android (APK)**.
 
 ---
 
-## 1. Technical Workflow (Developers & DevOps)
+## 1. App Overview
 
-### Architecture Overview
-```
-Workvia/
-├── backend/                  # Node.js + Express REST API
-│   ├── src/
-│   │   ├── config/           # Environment & DB config (MySQL / SQLite)
-│   │   ├── db/               # Schemas (schema.mysql.sql, schema.sql), adapter & seeder
-│   │   ├── middleware/       # JWT session auth, Zod validation, rate limiter, error handler
-│   │   ├── modules/          # auth, workspaces, projects, tasks, organizers, workshops, community, activities
-│   │   └── utils/            # Whitelisted query parser (search, sort, filter, pagination)
-│   └── tests/                # Integration & E2E tests (14 tests)
-├── frontend/                 # React 19 + Vite SPA + Capacitor Android
-│   ├── android/              # Generated Android Gradle project
-│   ├── public/               # App logo & static assets
-│   └── src/
-│       ├── api/              # Authenticated REST client (Web & Capacitor)
-│       ├── components/       # Modular pages & reusable UI primitives (ui/)
-│       ├── context/          # AuthContext (session expiry) & ToastContext
-│       ├── pages/            # Dashboard shell
-│       └── styles/           # Light-theme design system tokens
-└── apk/                      # Built release/debug Android APK output
-```
+**Workvia** unifies project task tracking, workshop organizer coordination, workshop scheduling, community resource requests, and real-time analytics into a responsive light-theme interface (`#F8FAFC` background, `#FFFFFF` cards, `#2563EB` royal blue, `#DBEAFE` pale blue, `#1E293B` dark slate text).
 
-### Technical Setup & Build Pipeline
-1. **Install dependencies**:
-   ```bash
-   npm run install:all
-   ```
-2. **Configure Database** (optional — defaults to zero-config SQLite if `backend/.env` is omitted):
-   Copy `backend/.env.example` to `backend/.env` and set `DB_CLIENT=mysql` with `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE`.
-3. **Run Integration & E2E Tests**:
-   ```bash
-   npm test
-   ```
-4. **Build Production Web Bundle**:
-   ```bash
-   npm run build
-   ```
-5. **Build Android APK (Capacitor + Gradle)**:
-   ```bash
-   cd frontend
-   npx cap sync android
-   cd android
-   .\gradlew.bat assembleDebug
-   ```
-   The generated APK is copied to `apk/workvia-debug.apk`.
-6. **Start Production Server**:
-   ```bash
-   npm start
-   ```
+- **Web Application:** `http://localhost:4000`
+- **Android APK:** [`apk/workvia-debug.apk`](apk/workvia-debug.apk) (works both connected to the REST API and standalone offline via `localStore.js`)
+- **Demo Credentials:** `demo@workvia.app` / `workvia123`
 
 ---
 
-## 2. Normal Workflow (Team & Organizers)
+## 2. Workflows
 
-Day-to-day operational flow inside Workvia:
+### A. Technical Workflow (Architecture & Build Pipeline)
+1. **Frontend (`frontend/`)**:
+   - Built with **React 19 + Vite** and `lucide-react` icons.
+   - Modular reusable UI primitives (`Card`, `Button`, `Badge`, `Modal`, `ConfirmDialog`, `StatCard`, `Skeleton`, `EmptyState`, `ErrorBanner`) under `frontend/src/components/ui/`.
+   - Authenticated REST client (`frontend/src/api/client.js`) with automatic session-expiration handling and an offline-first fallback (`frontend/src/api/localStore.js`) for standalone mobile execution.
+2. **Backend (`backend/`)**:
+   - Modular **Node.js + Express** REST API organized by feature (`auth`, `workspaces`, `projects`, `tasks`, `organizers`, `workshops`, `community`, `activities`).
+   - Security: `bcryptjs` password hashing, stateful JWT sessions (`sessions` table with `jti` revocation), Zod request validation, rate limiting, and security headers.
+   - Unified database adapter (`backend/src/db/database.js`) supporting **MySQL 8+** (`mysql2/promise`) and **SQLite** (`node:sqlite`).
+3. **Mobile Packaging (`frontend/android/` & `apk/`)**:
+   - Bundled via **Capacitor Android** and **Gradle** into `apk/workvia-debug.apk`.
+4. **Commands**:
+   ```bash
+   npm run install:all   # Install backend & frontend dependencies
+   npm test              # Run 14 integration & E2E tests
+   npm run build         # Build production frontend bundle
+   npm start             # Start Express API + serve frontend on port 4000
+   ```
 
-1. **Authenticate**: Sign in (or register with Full Name, Email, Phone, and Password) to establish a stateful JWT session.
-2. **Review Organizer Overview**: Check the **2-column Summary Cards** (`Total Tasks`, `To Do`, `In Progress`, `Completion %`) and use the **Quick Task Organizer** form to log immediate tasks.
-3. **Monitor Analytics & Activity**: Inspect the **Task Completion Donut Chart** and **Tasks by Priority Bar Chart**, and filter the **Recent Activity** feed by `User Actions`, `Organizers`, `Workshops`, or `Community`.
-4. **Manage Workshop Organizers**: Search, sort, filter by category/status, paginate, add, edit, activate/deactivate, or remove organizers via modal dialogs and confirmation prompts.
-5. **Schedule & Track Workshops**: Switch between **Cards** and **Table** views on the Workshops page to create, update, or complete workshops.
-6. **Track Community Needs**: Log equipment, mentorship, venue, funding, or accessibility requests with priority indicators and mark them `Open`, `In Review`, or `Fulfilled`.
+### B. Normal Workflow (Team & Organizer Operations)
+1. **Sign In / Register**: Authenticate with email & password (or register with Full Name, Email, Phone, and Password strength meter).
+2. **Dashboard Overview**: Review the 2-column **Summary Cards** (`Total Tasks`, `To Do`, `In Progress`, `Completion %`) and add tasks directly from the **Quick Task Organizer** form.
+3. **Analytics & Activity Monitoring**: Inspect the interactive **Task Completion Donut Chart** and **Tasks by Priority Bar Chart**, and filter the **Recent Activity** feed by `User Actions`, `Organizers`, `Workshops`, or `Community`.
+4. **Workshop Organizers**: Search, sort by column, filter by category/status, paginate, add/edit via two-column modal forms, and delete with confirmation dialogs and toast feedback.
+5. **Workshops & Community Needs**: Switch between **Cards** and **Table** views for workshops, and track community needs (`Open`, `In Review`, `Fulfilled`) with priority indicators.
+
+### C. End-User Workflow (Web & Mobile)
+1. **Open Workvia** on desktop/mobile browser (`http://localhost:4000`) or install `apk/workvia-debug.apk` on Android.
+2. **Log In** using `demo@workvia.app` / `workvia123`, create a new account, or use **Forgot password?** (6-digit email verification code).
+3. **Navigate** using the collapsible desktop sidebar or the mobile slide-over drawer (`☰`).
+4. **Manage Profile & Session** from the top-right profile dropdown to view account details and sign out securely.
 
 ---
 
-## 3. End User Guide
+## 3. Outcome
 
-### Web & Mobile Access
-- **Web App**: Open `http://localhost:4000` in any desktop, tablet, or mobile browser.
-- **Android App**: Install `apk/workvia-debug.apk` on your Android device or emulator (ensure the Workvia backend is reachable; on Android Emulator, `10.0.2.2:4000` maps automatically to `localhost:4000`).
-
-### Demo Credentials
-- **Email:** `demo@workvia.app`
-- **Password:** `workvia123`
-
-### Quick Actions for End Users
-- **Forgot Password**: Click **Forgot password?** on the login screen → enter your email → enter the 6-digit verification code → set a new password.
-- **Mobile Navigation**: Tap the **Menu** (`☰`) button in the top-left corner on mobile screens to open the slide-over navigation drawer.
-- **Profile & Sign Out**: Click your avatar pill in the top-right header to view your account details and securely sign out (revoking your active session).
+- **Complete Full-Stack Platform**: End-to-end integration across React frontend, Express REST APIs, and MySQL / SQLite relational persistence.
+- **Cross-Platform Delivery**: Production web bundle (`frontend/dist`) and installable standalone Android APK (`apk/workvia-debug.apk`).
+- **Verified Quality**: **14/14** automated integration and end-to-end tests passing (`backend/tests/api.test.js` and `backend/tests/e2e.test.js`), covering authentication, CRUD, search/sort/filter/pagination, reports, database persistence across restarts, and activity logs.
+- **Consistent Light-Theme Design System**: Accessible, responsive UI across desktop, tablet, and mobile viewports with loading skeletons, empty states, error retry banners, confirmation dialogs, and toast notifications.

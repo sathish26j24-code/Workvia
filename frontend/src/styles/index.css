@@ -6,10 +6,10 @@
 
 :root {
   /* Surfaces */
-  --bg-app: #f4f8ff;          /* Very light blue canvas */
-  --bg-surface: #ffffff;      /* Pure white cards, sidebar, topbar, modals */
-  --bg-subtle: #f8fafc;       /* Soft grey subtle surface */
-  --bg-muted: #f1f5f9;        /* Soft grey columns & hover states */
+  --bg-app: #f3f5f8;          /* Soft light grey page background */
+  --bg-surface: #ffffff;      /* Pure white sidebar, topbar, cards, modals */
+  --bg-subtle: #f8fafc;       /* Subtle soft grey surface */
+  --bg-muted: #eef2f6;        /* Soft grey columns & hover states */
   --bg-blue-tint: #eff6ff;    /* Very light blue highlight */
   --bg-blue-active: #e0edff;  /* Active navigation & focus tint */
 
@@ -79,6 +79,10 @@ button {
 /* Sidebar */
 .sidebar {
   width: 268px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
   background: var(--bg-surface);
   border-right: 1px solid var(--border);
   display: flex;
@@ -266,9 +270,12 @@ button {
 }
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
-  padding: 16px 28px;
+  padding: 16px 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -377,10 +384,40 @@ button {
 }
 
 .content-body {
-  padding: 24px 28px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 32px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
+}
+
+.content-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.section-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 /* Stats */
@@ -745,7 +782,15 @@ button {
   }
   .sidebar {
     width: 100%;
+    height: auto;
+    position: static;
     border-right: none;
     border-bottom: 1px solid var(--border);
+  }
+  .topbar {
+    padding: 14px 18px;
+  }
+  .content-body {
+    padding: 18px;
   }
 }

@@ -99,12 +99,25 @@ export function Dashboard() {
         />
 
         <main className="content-body">
-          <StatsBar tasks={tasks} />
-          <KanbanBoard
-            tasks={tasks}
-            onSelectTask={(task) => setTaskModalState({ open: true, task })}
-            onMoveTask={handleMoveTask}
-          />
+          <div className="content-section">
+            <div className="section-header">
+              <h2 className="section-title">Overview</h2>
+              <span className="section-meta">{tasks.length} tasks shown</span>
+            </div>
+            <StatsBar tasks={tasks} />
+          </div>
+
+          <div className="content-section">
+            <div className="section-header">
+              <h2 className="section-title">Task Board</h2>
+              <span className="section-meta">Click any card to inspect or edit</span>
+            </div>
+            <KanbanBoard
+              tasks={tasks}
+              onSelectTask={(task) => setTaskModalState({ open: true, task })}
+              onMoveTask={handleMoveTask}
+            />
+          </div>
         </main>
       </div>
 

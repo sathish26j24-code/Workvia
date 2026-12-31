@@ -1894,6 +1894,63 @@ button {
   color: var(--bg-surface);
 }
 
+/* Confirmation Dialog & Toast Notifications */
+.confirm-dialog-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.stat-icon-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.toast-stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+  width: calc(100vw - 40px);
+}
+
+.toast-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-md);
+  animation: modalSlideIn var(--transition-fast) both;
+}
+
+.toast-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toast-body strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-navy);
+}
+
+.toast-body span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 .error-banner {
   background: var(--danger-bg);
   color: var(--danger);

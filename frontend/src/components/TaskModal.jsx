@@ -1,9 +1,11 @@
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '../api/client.js';
-import { Button, Modal } from './ui/index.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { Button, ConfirmDialog, Modal } from './ui/index.js';
 
 export function TaskModal({ task, projects, users, defaultProjectId, onClose, onSaved, onDeleted }) {
+  const { showToast } = useToast();
   const isEditing = Boolean(task?.id);
   const [title, setTitle] = useState(task?.title || '');
   const [description, setDescription] = useState(task?.description || '');
@@ -16,6 +18,7 @@ export function TaskModal({ task, projects, users, defaultProjectId, onClose, on
   const [commentBody, setCommentBody] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   useEffect(() => {
     if (isEditing) {
@@ -43,8 +46,10 @@ export function TaskModal({ task, projects, users, defaultProjectId, onClose, on
 
       if (isEditing) {
         await api.updateTask(task.id, payload);
+        showToast({ title: 'Task updated', message: `"${title}" has been saved.`, tone: 'success' });
       } else {
         await api.createTask({ ...payload, projectId: Number(projectId) });
+        showToast({ title: 'Task created', message: `"${title}" was added to the board.`, tone: 'success' });
       }
       onSaved();
     } catch (err) {
@@ -54,11 +59,13 @@ export function TaskModal({ task, projects, users, defaultProjectId, onClose, on
     }
   }
 
-  async function handleDelete() {
+  async function handleConfirmDelete() {
     if (!isEditing) return;
     setSaving(true);
     try {
       await api.deleteTask(task.id);
+      showToast({ title: 'Task deleted', message: `"${task.title}" was removed.`, tone: 'warning' });
+      setConfirmDeleteOpen(false);
       onDeleted();
     } catch (err) {
       setError(err.message);
@@ -175,7 +182,12 @@ export function TaskModal({ task, projects, users, defaultProjectId, onClose, on
 
         <div className="modal-actions">
           {isEditing ? (
-            <Button variant="danger" icon={Trash2} onClick={handleDelete} disabled={saving}>
+            <Button
+              variant="danger"
+              icon={Trash2}
+              onClick={() => setConfirmDeleteOpen(true)}
+              disabled={saving}
+            >
               Delete
             </Button>
           ) : (
@@ -224,6 +236,17 @@ export function TaskModal({ task, projects, users, defaultProjectId, onClose, on
             </Button>
           </form>
         </div>
+      )}
+
+      {confirmDeleteOpen && (
+        <ConfirmDialog
+          title="Delete Task"
+          message={`Are you sure you want to delete "${task.title}"? This action cannot be undone.`}
+          confirmLabel="Delete Task"
+          loading={saving}
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setConfirmDeleteOpen(false)}
+        />
       )}
     </Modal>
   );

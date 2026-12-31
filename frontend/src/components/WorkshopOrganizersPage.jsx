@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Eye,
   Mail,
+  Pencil,
   Phone,
   Plus,
   RotateCcw,
@@ -12,7 +13,8 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Badge, Button, Card, IconButton, Modal } from './ui/index.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
 
 const CATEGORY_TONE = {
   Engineering: 'blue',
@@ -101,12 +103,15 @@ function buildInitialOrganizers(users) {
 }
 
 export function WorkshopOrganizersPage({ users = [] }) {
+  const { showToast } = useToast();
   const [organizers, setOrganizers] = useState(() => buildInitialOrganizers(users));
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const [selectedOrganizer, setSelectedOrganizer] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [confirmDeleteOrg, setConfirmDeleteOrg] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
 
   const [newName, setNewName] = useState('');
@@ -136,18 +141,97 @@ export function WorkshopOrganizersPage({ users = [] }) {
   const startIndex = (safePage - 1) * PAGE_SIZE;
   const pageRows = filtered.slice(startIndex, startIndex + PAGE_SIZE);
 
-  function handleToggleActive(id) {
+  function handleToggleActive(org) {
+    const nextStatus = org.status === 'Active' ? 'Pending' : 'Active';
     setOrganizers((prev) =>
-      prev.map((org) =>
-        org.id === id
-          ? { ...org, status: org.status === 'Active' ? 'Pending' : 'Active' }
-          : org
-      )
+      prev.map((item) => (item.id === org.id ? { ...item, status: nextStatus } : item))
     );
+    showToast({
+      title: 'Status updated',
+      message: `${org.name} is now ${nextStatus}.`,
+      tone: 'info',
+    });
   }
 
-  function handleDelete(id) {
-    setOrganizers((prev) => prev.filter((org) => org.id !== id));
+  function handleConfirmDelete() {
+    if (!confirmDeleteOrg) return;
+    const target = confirmDeleteOrg;
+    setOrganizers((prev) => prev.filter((org) => org.id !== target.id));
+    setConfirmDeleteOrg(null);
+    showToast({
+      title: 'Organizer removed',
+      message: `${target.name} has been deleted from the directory.`,
+      tone: 'warning',
+    });
+  }
+
+  function openAddModal() {
+    setEditingId(null);
+    resetAddForm();
+    setAddOpen(true);
+  }
+
+  function openEditModal(org) {
+    setEditingId(org.id);
+    setNewName(org.name);
+    setNewEmail(org.email);
+    setNewPhone(org.phone);
+    setNewCategory(org.category);
+    setNewStatus(org.status);
+    setNewWorkshops(String(org.workshops ?? 0));
+    setNewNotes(org.notes || '');
+    setAddOpen(true);
+  }
+
+  function handleSaveOrganizer(e) {
+    e.preventDefault();
+    if (editingId) {
+      setOrganizers((prev) =>
+        prev.map((org) =>
+          org.id === editingId
+            ? {
+                ...org,
+                name: newName.trim(),
+                email: newEmail.trim(),
+                phone: newPhone.trim() || '+1 (555) 000-0000',
+                category: newCategory,
+                status: newStatus,
+                workshops: Math.max(0, Number(newWorkshops) || 0),
+                notes: newNotes.trim(),
+              }
+            : org
+        )
+      );
+      showToast({
+        title: 'Organizer updated',
+        message: `Saved changes for ${newName.trim()}.`,
+        tone: 'success',
+      });
+    } else {
+      setOrganizers((prev) => [
+        {
+          id: `org-${Date.now()}`,
+          name: newName.trim(),
+          email: newEmail.trim(),
+          phone: newPhone.trim() || '+1 (555) 000-0000',
+          category: newCategory,
+          status: newStatus,
+          workshops: Math.max(0, Number(newWorkshops) || 0),
+          notes: newNotes.trim(),
+          avatarColor: '#2563eb',
+        },
+        ...prev,
+      ]);
+      setPage(1);
+      showToast({
+        title: 'Organizer added',
+        message: `${newName.trim()} was added to the directory.`,
+        tone: 'success',
+      });
+    }
+    resetAddForm();
+    setEditingId(null);
+    setAddOpen(false);
   }
 
   function resetAddForm() {
@@ -160,34 +244,13 @@ export function WorkshopOrganizersPage({ users = [] }) {
     setNewNotes('');
   }
 
-  function handleAddOrganizer(e) {
-    e.preventDefault();
-    setOrganizers((prev) => [
-      {
-        id: `org-${Date.now()}`,
-        name: newName.trim(),
-        email: newEmail.trim(),
-        phone: newPhone.trim() || '+1 (555) 000-0000',
-        category: newCategory,
-        status: newStatus,
-        workshops: Math.max(0, Number(newWorkshops) || 0),
-        notes: newNotes.trim(),
-        avatarColor: '#2563eb',
-      },
-      ...prev,
-    ]);
-    resetAddForm();
-    setPage(1);
-    setAddOpen(false);
-  }
-
   return (
     <div className="content-section">
       <div className="section-header">
         <div>
           <h2 className="section-title">Organizer Directory</h2>
         </div>
-        <Button variant="primary" icon={Plus} onClick={() => setAddOpen(true)}>
+        <Button variant="primary" icon={Plus} onClick={openAddModal}>
           Add Organizer
         </Button>
       </div>
@@ -312,10 +375,16 @@ export function WorkshopOrganizersPage({ users = [] }) {
                             onClick={() => setSelectedOrganizer(org)}
                           />
                           <IconButton
+                            icon={Pencil}
+                            size={15}
+                            label={`Edit ${org.name}`}
+                            onClick={() => openEditModal(org)}
+                          />
+                          <IconButton
                             icon={CheckCircle2}
                             size={15}
                             label={org.status === 'Active' ? 'Set Pending' : 'Activate'}
-                            onClick={() => handleToggleActive(org.id)}
+                            onClick={() => handleToggleActive(org)}
                           />
                           <a
                             href={`mailto:${org.email}`}
@@ -329,7 +398,7 @@ export function WorkshopOrganizersPage({ users = [] }) {
                             icon={Trash2}
                             size={15}
                             label={`Remove ${org.name}`}
-                            onClick={() => handleDelete(org.id)}
+                            onClick={() => setConfirmDeleteOrg(org)}
                           />
                         </div>
                       </td>
@@ -413,8 +482,14 @@ export function WorkshopOrganizersPage({ users = [] }) {
       )}
 
       {addOpen && (
-        <Modal title="Add Organizer" onClose={() => setAddOpen(false)}>
-          <form className="form-grid" onSubmit={handleAddOrganizer}>
+        <Modal
+          title={editingId ? 'Edit Organizer' : 'Add Organizer'}
+          onClose={() => {
+            setAddOpen(false);
+            setEditingId(null);
+          }}
+        >
+          <form className="form-grid" onSubmit={handleSaveOrganizer}>
             <div className="organizer-form-grid">
               <div className="field">
                 <label htmlFor="new-org-name">Full Name</label>
@@ -513,12 +588,22 @@ export function WorkshopOrganizersPage({ users = [] }) {
                   Cancel
                 </Button>
                 <Button type="submit" variant="primary" icon={UserPlus}>
-                  Add Organizer
+                  {editingId ? 'Save Changes' : 'Add Organizer'}
                 </Button>
               </div>
             </div>
           </form>
         </Modal>
+      )}
+
+      {confirmDeleteOrg && (
+        <ConfirmDialog
+          title="Delete Organizer"
+          message={`Are you sure you want to remove ${confirmDeleteOrg.name} from the organizer directory? This action cannot be undone.`}
+          confirmLabel="Delete Organizer"
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setConfirmDeleteOrg(null)}
+        />
       )}
     </div>
   );

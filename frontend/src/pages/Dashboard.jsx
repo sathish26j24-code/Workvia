@@ -1,13 +1,19 @@
+import { Plus, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
+import { AnalyticsCharts } from '../components/AnalyticsCharts.jsx';
 import { Header } from '../components/Header.jsx';
 import { KanbanBoard } from '../components/KanbanBoard.jsx';
 import { ProjectModal } from '../components/ProjectModal.jsx';
+import { RecentActivity } from '../components/RecentActivity.jsx';
 import { Sidebar } from '../components/Sidebar.jsx';
 import { StatsBar } from '../components/StatsBar.jsx';
 import { TaskModal } from '../components/TaskModal.jsx';
+import { Button, Card } from '../components/ui/index.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export function Dashboard() {
+  const { user } = useAuth();
   const [workspaces, setWorkspaces] = useState([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState(null);
   const [projects, setProjects] = useState([]);
@@ -67,6 +73,8 @@ export function Dashboard() {
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
   const activeProject = projects.find((p) => p.id === activeProjectId);
+  const inProgressCount = tasks.filter((t) => t.status === 'in_progress').length;
+  const doneCount = tasks.filter((t) => t.status === 'done').length;
 
   return (
     <div className="app-shell">
@@ -99,14 +107,59 @@ export function Dashboard() {
         />
 
         <main className="content-body">
+          {/* Welcome Message Banner */}
+          <Card className="welcome-card">
+            <div className="welcome-copy">
+              <span className="auth-soft-pill" style={{ marginLeft: 0, width: 'fit-content' }}>
+                <Sparkles size={12} />
+                {activeWorkspace?.name || 'Workvia Workspace'}
+              </span>
+              <h2>Welcome back, {user?.name?.split(' ')[0] || 'there'}</h2>
+              <p>
+                You have <strong>{inProgressCount}</strong> tasks in progress and{' '}
+                <strong>{doneCount}</strong> completed across{' '}
+                <strong>{projects.length}</strong> active projects.
+              </p>
+            </div>
+            <div className="welcome-actions">
+              <Button variant="secondary" onClick={() => setProjectModalOpen(true)}>
+                New Project
+              </Button>
+              <Button
+                variant="primary"
+                icon={Plus}
+                onClick={() => setTaskModalState({ open: true, task: null })}
+              >
+                Create Task
+              </Button>
+            </div>
+          </Card>
+
+          {/* Summary Cards */}
           <div className="content-section">
             <div className="section-header">
-              <h2 className="section-title">Overview</h2>
+              <h2 className="section-title">Summary</h2>
               <span className="section-meta">{tasks.length} tasks shown</span>
             </div>
             <StatsBar tasks={tasks} />
           </div>
 
+          {/* Analytics Charts & Recent Activity */}
+          <div className="content-section">
+            <div className="section-header">
+              <h2 className="section-title">Analytics & Recent Activity</h2>
+              <span className="section-meta">Live workspace insights</span>
+            </div>
+            <div className="insights-layout">
+              <AnalyticsCharts tasks={tasks} projects={projects} />
+              <RecentActivity
+                tasks={tasks}
+                onSelectTask={(task) => setTaskModalState({ open: true, task })}
+              />
+            </div>
+          </div>
+
+          {/* Task Board */}
           <div className="content-section">
             <div className="section-header">
               <h2 className="section-title">Task Board</h2>

@@ -20,6 +20,7 @@ export function Dashboard() {
   const [projects, setProjects] = useState([]);
   const [activeProjectId, setActiveProjectId] = useState(null);
   const [tasks, setTasks] = useState([]);
+  const [activities, setActivities] = useState([]);
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
@@ -55,9 +56,15 @@ export function Dashboard() {
     );
   }, [activeProjectId, priorityFilter, search, projects]);
 
+  const loadActivities = useCallback(async () => {
+    const res = await api.listActivities();
+    setActivities(res.activities);
+  }, []);
+
   useEffect(() => {
     loadWorkspaces();
-  }, [loadWorkspaces]);
+    loadActivities();
+  }, [loadWorkspaces, loadActivities]);
 
   useEffect(() => {
     loadProjects();
@@ -69,7 +76,7 @@ export function Dashboard() {
 
   async function handleMoveTask(taskId, nextStatus) {
     await api.updateTask(taskId, { status: nextStatus });
-    await Promise.all([loadTasks(), loadProjects()]);
+    await Promise.all([loadTasks(), loadProjects(), loadActivities()]);
   }
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
@@ -147,7 +154,7 @@ export function Dashboard() {
               <QuickOrganizerForm
                 projects={projects}
                 defaultProjectId={activeProjectId}
-                onCreated={() => Promise.all([loadTasks(), loadProjects()])}
+                onCreated={() => Promise.all([loadTasks(), loadProjects(), loadActivities()])}
               />
             </div>
           </div>
@@ -160,10 +167,7 @@ export function Dashboard() {
             </div>
             <div className="insights-layout">
               <AnalyticsCharts tasks={tasks} projects={projects} />
-              <RecentActivity
-                tasks={tasks}
-                onSelectTask={(task) => setTaskModalState({ open: true, task })}
-              />
+              <RecentActivity activities={activities} />
             </div>
           </div>
 
@@ -190,13 +194,13 @@ export function Dashboard() {
           defaultProjectId={activeProjectId}
           onClose={() => setTaskModalState({ open: false, task: null })}
           onSaved={async (opts) => {
-            await Promise.all([loadTasks(), loadProjects()]);
+            await Promise.all([loadTasks(), loadProjects(), loadActivities()]);
             if (!opts?.keepOpen) {
               setTaskModalState({ open: false, task: null });
             }
           }}
           onDeleted={async () => {
-            await Promise.all([loadTasks(), loadProjects()]);
+            await Promise.all([loadTasks(), loadProjects(), loadActivities()]);
             setTaskModalState({ open: false, task: null });
           }}
         />
@@ -207,7 +211,7 @@ export function Dashboard() {
           workspaceId={activeWorkspaceId}
           onClose={() => setProjectModalOpen(false)}
           onCreated={async () => {
-            await loadProjects();
+            await Promise.all([loadProjects(), loadActivities()]);
             setProjectModalOpen(false);
           }}
         />

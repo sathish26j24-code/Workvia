@@ -31,6 +31,10 @@ export function createProjectService(db) {
         .prepare('INSERT INTO projects (workspace_id, name, description, color) VALUES (?, ?, ?, ?)')
         .run(workspaceId, name, description, color);
 
+      db.prepare(
+        'INSERT INTO activity_logs (category, actor_name, title, description, status_badge) VALUES (?, ?, ?, ?, ?)'
+      ).run('workshop_update', 'Workspace Organizer', `Workshop created: ${name}`, description || 'New project workspace added', 'Active');
+
       return db
         .prepare(
           'SELECT id, workspace_id AS workspaceId, name, description, color, status, created_at AS createdAt FROM projects WHERE id = ?'

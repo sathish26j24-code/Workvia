@@ -79,3 +79,13 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category TEXT NOT NULL CHECK (category IN ('user_action', 'organizer_registration', 'workshop_update', 'community_status')),
+  actor_name TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  status_badge TEXT NOT NULL DEFAULT 'Updated',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

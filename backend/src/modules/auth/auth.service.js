@@ -60,6 +60,10 @@ export function createAuthService(db) {
       db.prepare('INSERT INTO projects (workspace_id, name, description, color) VALUES (?, ?, ?, ?)')
         .run(Number(wsResult.lastInsertRowid), 'Getting Started', 'First project in your Workvia workspace', '#6366f1');
 
+      db.prepare(
+        'INSERT INTO activity_logs (category, actor_name, title, description, status_badge) VALUES (?, ?, ?, ?, ?)'
+      ).run('organizer_registration', name, 'New organizer registered', `${name} joined Workvia (${email})`, 'Registered');
+
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
       return { token: issueSessionToken(db, user), user: sanitizeUser(user) };
     },

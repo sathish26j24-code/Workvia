@@ -75,4 +75,6 @@ export const api = {
   deleteTask: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
   addComment: (taskId, body) =>
     request(`/tasks/${taskId}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
+  listActivities: (category) =>
+    request(`/activities${category ? `?category=${encodeURIComponent(category)}` : ''}`),
 };

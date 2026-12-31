@@ -1591,6 +1591,35 @@ button {
   transform: translateX(-50%);
 }
 
+.activity-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.activity-tab {
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.activity-tab:hover {
+  background: var(--bg-blue-tint);
+  border-color: var(--border-blue);
+  color: var(--brand);
+}
+
+.activity-tab.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--bg-surface);
+}
+
 .activity-list {
   display: flex;
   flex-direction: column;
@@ -1600,9 +1629,9 @@ button {
 .activity-item {
   width: 100%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  padding: 9px 10px;
+  padding: 10px 12px;
   border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--bg-subtle);
@@ -1613,12 +1642,6 @@ button {
 .activity-item:hover {
   background: var(--bg-blue-tint);
   border-color: var(--border-blue);
-}
-
-.activity-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
 }
 
 .activity-body {
@@ -1633,16 +1656,18 @@ button {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-navy);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.activity-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .activity-meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 

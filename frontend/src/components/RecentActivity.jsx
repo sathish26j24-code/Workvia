@@ -1,56 +1,76 @@
-import { Activity, CheckCircle2, CircleDashed, Clock } from 'lucide-react';
+import { Activity, CalendarClock, Globe, UserCheck, UserPlus } from 'lucide-react';
+import { useState } from 'react';
 import { Badge, Card } from './ui/index.js';
 
-const STATUS_META = {
-  todo: { label: 'To Do', icon: CircleDashed, color: 'var(--text-muted)', tone: 'neutral' },
-  in_progress: { label: 'In Progress', icon: Clock, color: 'var(--warning)', tone: 'warning' },
-  done: { label: 'Done', icon: CheckCircle2, color: 'var(--success)', tone: 'success' },
+const CATEGORIES = [
+  { key: 'all', label: 'All' },
+  { key: 'user_action', label: 'User Actions' },
+  { key: 'organizer_registration', label: 'Organizers' },
+  { key: 'workshop_update', label: 'Workshops' },
+  { key: 'community_status', label: 'Community' },
+];
+
+const CATEGORY_META = {
+  user_action: { icon: UserCheck, tone: 'blue', iconBg: 'stat-icon-blue' },
+  organizer_registration: { icon: UserPlus, tone: 'success', iconBg: 'stat-icon-success' },
+  workshop_update: { icon: CalendarClock, tone: 'warning', iconBg: 'stat-icon-warning' },
+  community_status: { icon: Globe, tone: 'neutral', iconBg: 'stat-icon-neutral' },
 };
 
-export function RecentActivity({ tasks, onSelectTask }) {
-  const recentTasks = [...tasks]
-    .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
-    .slice(0, 5);
+export function RecentActivity({ activities = [] }) {
+  const [filter, setFilter] = useState('all');
+
+  const filtered =
+    filter === 'all' ? activities : activities.filter((a) => a.category === filter);
 
   return (
     <Card className="activity-card">
       <div className="chart-header">
         <div>
           <h3>Recent Activity</h3>
-          <p>Latest task updates in your workspace</p>
+          <p>User actions, organizer signups, workshops & community updates</p>
         </div>
         <span className="stat-icon stat-icon-blue">
           <Activity size={16} />
         </span>
       </div>
 
-      {recentTasks.length === 0 ? (
-        <div className="empty-state">No recent task activity yet.</div>
+      <div className="activity-tabs" role="tablist" aria-label="Filter recent activity">
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat.key}
+            type="button"
+            role="tab"
+            aria-selected={filter === cat.key}
+            className={`activity-tab ${filter === cat.key ? 'active' : ''}`}
+            onClick={() => setFilter(cat.key)}
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="empty-state">No activity recorded in this category.</div>
       ) : (
         <div className="activity-list">
-          {recentTasks.map((task) => {
-            const meta = STATUS_META[task.status] || STATUS_META.todo;
-            const StatusIcon = meta.icon;
+          {filtered.slice(0, 6).map((item) => {
+            const meta = CATEGORY_META[item.category] || CATEGORY_META.user_action;
+            const CatIcon = meta.icon;
             return (
-              <button
-                key={task.id}
-                type="button"
-                className="activity-item"
-                onClick={() => onSelectTask(task)}
-              >
-                <span className="activity-icon">
-                  <StatusIcon size={16} color={meta.color} />
+              <div key={item.id} className="activity-item">
+                <span className={`stat-icon ${meta.iconBg}`} style={{ flexShrink: 0 }}>
+                  <CatIcon size={15} />
                 </span>
-                <span className="activity-body">
-                  <span className="activity-title">{task.title}</span>
+                <div className="activity-body">
+                  <span className="activity-title">{item.title}</span>
+                  <span className="activity-desc">{item.description}</span>
                   <span className="activity-meta">
-                    <span className="dot" style={{ background: task.projectColor }} />
-                    {task.projectName}
-                    {task.assigneeName ? ` · ${task.assigneeName}` : ''}
+                    {item.actorName} · {item.createdAt}
                   </span>
-                </span>
-                <Badge tone={meta.tone}>{meta.label}</Badge>
-              </button>
+                </div>
+                <Badge tone={meta.tone}>{item.statusBadge}</Badge>
+              </div>
             );
           })}
         </div>

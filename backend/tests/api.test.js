@@ -186,4 +186,26 @@ describe('Workvia API integration', () => {
     });
     assert.equal(meAfterLogout.status, 401);
   });
+
+  it('returns categorized recent activities including organizer registrations', async () => {
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@workvia.app', password: 'workvia123' }),
+    });
+    const { token: freshToken } = await loginRes.json();
+
+    const actRes = await fetch(`${baseUrl}/api/activities`, {
+      headers: { Authorization: `Bearer ${freshToken}` },
+    });
+    assert.equal(actRes.status, 200);
+    const { activities } = await actRes.json();
+    assert.ok(activities.length >= 4);
+
+    const orgRes = await fetch(`${baseUrl}/api/activities?category=organizer_registration`, {
+      headers: { Authorization: `Bearer ${freshToken}` },
+    });
+    const orgData = await orgRes.json();
+    assert.ok(orgData.activities.some((a) => a.category === 'organizer_registration'));
+  });
 });

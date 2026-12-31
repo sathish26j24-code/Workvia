@@ -82,7 +82,12 @@ export function createTaskService(db) {
           maxPos.maxPos + 1
         );
 
-      return db.prepare(`${TASK_SELECT} WHERE t.id = ?`).get(Number(result.lastInsertRowid));
+      const created = db.prepare(`${TASK_SELECT} WHERE t.id = ?`).get(Number(result.lastInsertRowid));
+      db.prepare(
+        'INSERT INTO activity_logs (category, actor_name, title, description, status_badge) VALUES (?, ?, ?, ?, ?)'
+      ).run('user_action', created.assigneeName || 'Team Member', `Created task "${created.title}"`, `Added to ${created.projectName}`, 'New Task');
+
+      return created;
     },
 
     update(taskId, updates) {
@@ -105,7 +110,20 @@ export function createTaskService(db) {
         taskId
       );
 
-      return db.prepare(`${TASK_SELECT} WHERE t.id = ?`).get(taskId);
+      const updated = db.prepare(`${TASK_SELECT} WHERE t.id = ?`).get(taskId);
+      if (updates.status && updates.status !== existing.status) {
+        db.prepare(
+          'INSERT INTO activity_logs (category, actor_name, title, description, status_badge) VALUES (?, ?, ?, ?, ?)'
+        ).run(
+          'user_action',
+          updated.assigneeName || 'Team Member',
+          `Moved "${updated.title}"`,
+          `Status changed to ${updates.status.replace('_', ' ')}`,
+          updates.status === 'done' ? 'Done' : updates.status === 'in_progress' ? 'In Progress' : 'To Do'
+        );
+      }
+
+      return updated;
     },
 
     remove(taskId) {

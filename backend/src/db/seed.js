@@ -121,4 +121,37 @@ export function seedDatabase(db) {
     teammateId,
     'Schema looks super clean — foreign key cascades are verified.'
   );
+
+  const insertActivity = db.prepare(`
+    INSERT INTO activity_logs (category, actor_name, title, description, status_badge)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  insertActivity.run(
+    'user_action',
+    'Alex Rivera',
+    'Completed SQLite schema design',
+    'Marked "Design relational SQLite schema" as Done in Platform v1.0',
+    'Done'
+  );
+  insertActivity.run(
+    'organizer_registration',
+    'Maya Chen',
+    'New organizer registered',
+    'Maya Chen joined Workvia HQ as a project organizer',
+    'Registered'
+  );
+  insertActivity.run(
+    'workshop_update',
+    'Alex Rivera',
+    'Design System workshop updated',
+    'Updated agenda and WCAG AA accessibility checklist for Design System',
+    'Scheduled'
+  );
+  insertActivity.run(
+    'community_status',
+    'Workvia HQ',
+    'Community status changed to Active Sprint',
+    'All 3 workspace tracks are live for Q1 delivery',
+    'Active'
+  );
 }

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { createActivityRouter } from './modules/activities/activity.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createProjectRouter } from './modules/projects/project.routes.js';
 import { createTaskRouter } from './modules/tasks/task.routes.js';
@@ -32,6 +33,7 @@ export function createApp(db) {
   app.use('/api/workspaces', createWorkspaceRouter(db));
   app.use('/api/projects', createProjectRouter(db));
   app.use('/api/tasks', createTaskRouter(db));
+  app.use('/api/activities', createActivityRouter(db));
 
   // Serve built frontend in production when present
   const frontendDist = path.resolve(__dirname, '../../frontend/dist');

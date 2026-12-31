@@ -1,4 +1,4 @@
-import { Plus, ShieldCheck, Sparkles, UserPlus } from 'lucide-react';
+import { Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { AnalyticsCharts } from '../components/AnalyticsCharts.jsx';
@@ -10,6 +10,7 @@ import { RecentActivity } from '../components/RecentActivity.jsx';
 import { Sidebar } from '../components/Sidebar.jsx';
 import { StatsBar } from '../components/StatsBar.jsx';
 import { TaskModal } from '../components/TaskModal.jsx';
+import { WorkshopOrganizersPage } from '../components/WorkshopOrganizersPage.jsx';
 import { Badge, Button, Card } from '../components/ui/index.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -205,33 +206,7 @@ export function Dashboard() {
             </>
           )}
 
-          {activeSection === 'organizers' && (
-            <div className="content-section">
-              <div className="section-header">
-                <h2 className="section-title">Registered Organizers</h2>
-                <span className="section-meta">{users.length} active members</span>
-              </div>
-              <div className="directory-grid">
-                {users.map((member) => (
-                  <Card key={member.id} className="directory-card">
-                    <div className="user-chip">
-                      <div className="avatar" style={{ background: member.avatarColor || '#2563eb' }}>
-                        {member.name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="user-meta">
-                        <div className="user-name">{member.name}</div>
-                        <div className="user-email">{member.email}</div>
-                      </div>
-                    </div>
-                    <Badge tone={member.role === 'admin' ? 'blue' : 'neutral'}>
-                      <UserPlus size={11} />
-                      {member.role}
-                    </Badge>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
+          {activeSection === 'organizers' && <WorkshopOrganizersPage users={users} />}
 
           {activeSection === 'workshops' && (
             <div className="content-section">

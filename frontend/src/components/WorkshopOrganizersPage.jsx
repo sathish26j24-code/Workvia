@@ -1,0 +1,468 @@
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Mail,
+  Phone,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Badge, Button, Card, IconButton, Modal } from './ui/index.js';
+
+const CATEGORY_TONE = {
+  Engineering: 'blue',
+  Design: 'warning',
+  Community: 'success',
+  Operations: 'neutral',
+};
+
+const STATUS_TONE = {
+  Active: 'success',
+  Pending: 'warning',
+  'On Leave': 'neutral',
+};
+
+const CATEGORIES = ['Engineering', 'Design', 'Community', 'Operations'];
+const STATUSES = ['Active', 'Pending', 'On Leave'];
+const PAGE_SIZE = 5;
+
+function buildInitialOrganizers(users) {
+  const fromUsers = users.map((u, idx) => ({
+    id: `user-${u.id}`,
+    name: u.name,
+    email: u.email,
+    phone: u.phone || '+1 (555) 201-4400',
+    category: CATEGORIES[idx % CATEGORIES.length],
+    status: 'Active',
+    workshops: idx === 0 ? 4 : 2,
+    avatarColor: u.avatarColor || '#2563eb',
+  }));
+
+  const directoryExtras = [
+    {
+      id: 'org-101',
+      name: 'Elena Rostova',
+      email: 'elena@workvia.app',
+      phone: '+1 (555) 390-1122',
+      category: 'Design',
+      status: 'Active',
+      workshops: 3,
+      avatarColor: '#0ea5e9',
+    },
+    {
+      id: 'org-102',
+      name: 'Marcus Vance',
+      email: 'marcus@workvia.app',
+      phone: '+1 (555) 482-7710',
+      category: 'Community',
+      status: 'Pending',
+      workshops: 1,
+      avatarColor: '#10b981',
+    },
+    {
+      id: 'org-103',
+      name: 'Priya Nair',
+      email: 'priya@workvia.app',
+      phone: '+1 (555) 619-8843',
+      category: 'Operations',
+      status: 'Active',
+      workshops: 5,
+      avatarColor: '#f59e0b',
+    },
+    {
+      id: 'org-104',
+      name: 'Liam O’Connor',
+      email: 'liam@workvia.app',
+      phone: '+1 (555) 745-3309',
+      category: 'Engineering',
+      status: 'On Leave',
+      workshops: 2,
+      avatarColor: '#8b5cf6',
+    },
+    {
+      id: 'org-105',
+      name: 'Sofia Alvarez',
+      email: 'sofia@workvia.app',
+      phone: '+1 (555) 812-5590',
+      category: 'Community',
+      status: 'Active',
+      workshops: 3,
+      avatarColor: '#ec4899',
+    },
+  ];
+
+  const existingEmails = new Set(fromUsers.map((o) => o.email));
+  return [...fromUsers, ...directoryExtras.filter((e) => !existingEmails.has(e.email))];
+}
+
+export function WorkshopOrganizersPage({ users = [] }) {
+  const [organizers, setOrganizers] = useState(() => buildInitialOrganizers(users));
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [selectedOrganizer, setSelectedOrganizer] = useState(null);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [newCategory, setNewCategory] = useState('Engineering');
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return organizers.filter((org) => {
+      const matchesSearch =
+        !q ||
+        org.name.toLowerCase().includes(q) ||
+        org.email.toLowerCase().includes(q) ||
+        org.phone.toLowerCase().includes(q);
+      const matchesCategory = !categoryFilter || org.category === categoryFilter;
+      const matchesStatus = !statusFilter || org.status === statusFilter;
+      return matchesSearch && matchesCategory && matchesStatus;
+    });
+  }, [organizers, search, categoryFilter, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const pageRows = filtered.slice(startIndex, startIndex + PAGE_SIZE);
+
+  function handleToggleActive(id) {
+    setOrganizers((prev) =>
+      prev.map((org) =>
+        org.id === id
+          ? { ...org, status: org.status === 'Active' ? 'Pending' : 'Active' }
+          : org
+      )
+    );
+  }
+
+  function handleDelete(id) {
+    setOrganizers((prev) => prev.filter((org) => org.id !== id));
+  }
+
+  function handleAddOrganizer(e) {
+    e.preventDefault();
+    setOrganizers((prev) => [
+      {
+        id: `org-${Date.now()}`,
+        name: newName.trim(),
+        email: newEmail.trim(),
+        phone: newPhone.trim() || '+1 (555) 000-0000',
+        category: newCategory,
+        status: 'Active',
+        workshops: 0,
+        avatarColor: '#2563eb',
+      },
+      ...prev,
+    ]);
+    setNewName('');
+    setNewEmail('');
+    setNewPhone('');
+    setNewCategory('Engineering');
+    setPage(1);
+    setAddOpen(false);
+  }
+
+  return (
+    <div className="content-section">
+      <div className="section-header">
+        <div>
+          <h2 className="section-title">Organizer Directory</h2>
+        </div>
+        <Button variant="primary" icon={Plus} onClick={() => setAddOpen(true)}>
+          Add Organizer
+        </Button>
+      </div>
+
+      {/* Filter & Search Toolbar */}
+      <Card className="table-toolbar">
+        <div className="search-box" style={{ flex: 1, minWidth: 220 }}>
+          <Search size={15} color="var(--text-muted)" />
+          <input
+            type="search"
+            placeholder="Search organizers by name, email, or phone..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+
+        <div className="table-filters">
+          <select
+            className="select-input"
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All Categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="select-input"
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All Statuses</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+      </Card>
+
+      {/* Clean White Data Table */}
+      <Card className="table-card">
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Organizer</th>
+                <th>Contact</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Workshops</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageRows.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="empty-state">
+                    No workshop organizers match your current filters.
+                  </td>
+                </tr>
+              ) : (
+                pageRows.map((org) => {
+                  const initials = org.name
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase();
+                  return (
+                    <tr key={org.id}>
+                      <td>
+                        <div className="user-chip">
+                          <span className="avatar" style={{ background: org.avatarColor }}>
+                            {initials}
+                          </span>
+                          <div className="user-meta">
+                            <div className="user-name">{org.name}</div>
+                            <div className="user-email">{org.email}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="table-contact">
+                          <Phone size={12} />
+                          {org.phone}
+                        </span>
+                      </td>
+                      <td>
+                        <Badge tone={CATEGORY_TONE[org.category] || 'neutral'}>
+                          {org.category}
+                        </Badge>
+                      </td>
+                      <td>
+                        <Badge tone={STATUS_TONE[org.status] || 'neutral'}>{org.status}</Badge>
+                      </td>
+                      <td>
+                        <span className="tabular-num">{org.workshops}</span>
+                      </td>
+                      <td>
+                        <div className="table-actions">
+                          <IconButton
+                            icon={Eye}
+                            size={15}
+                            label={`View ${org.name}`}
+                            onClick={() => setSelectedOrganizer(org)}
+                          />
+                          <IconButton
+                            icon={CheckCircle2}
+                            size={15}
+                            label={org.status === 'Active' ? 'Set Pending' : 'Activate'}
+                            onClick={() => handleToggleActive(org.id)}
+                          />
+                          <a
+                            href={`mailto:${org.email}`}
+                            className="icon-btn"
+                            aria-label={`Email ${org.name}`}
+                            title={`Email ${org.name}`}
+                          >
+                            <Mail size={15} />
+                          </a>
+                          <IconButton
+                            icon={Trash2}
+                            size={15}
+                            label={`Remove ${org.name}`}
+                            onClick={() => handleDelete(org.id)}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination Footer */}
+        <div className="table-pagination">
+          <span className="section-meta">
+            Showing {filtered.length === 0 ? 0 : startIndex + 1}–
+            {Math.min(startIndex + PAGE_SIZE, filtered.length)} of {filtered.length} organizers
+          </span>
+
+          <div className="pagination-controls">
+            <Button
+              variant="secondary"
+              icon={ChevronLeft}
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Prev
+            </Button>
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={`page-num-btn ${p === safePage ? 'active' : ''}`}
+                onClick={() => setPage(p)}
+                aria-current={p === safePage ? 'page' : undefined}
+              >
+                {p}
+              </button>
+            ))}
+            <Button
+              variant="secondary"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+              <ChevronRight size={15} />
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      {selectedOrganizer && (
+        <Modal title="Organizer Profile" onClose={() => setSelectedOrganizer(null)}>
+          <div className="form-grid">
+            <div className="user-chip">
+              <span className="avatar" style={{ background: selectedOrganizer.avatarColor }}>
+                {selectedOrganizer.name.slice(0, 2).toUpperCase()}
+              </span>
+              <div>
+                <strong style={{ fontSize: 15 }}>{selectedOrganizer.name}</strong>
+                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                  {selectedOrganizer.email} · {selectedOrganizer.phone}
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Badge tone={CATEGORY_TONE[selectedOrganizer.category] || 'neutral'}>
+                {selectedOrganizer.category}
+              </Badge>
+              <Badge tone={STATUS_TONE[selectedOrganizer.status] || 'neutral'}>
+                {selectedOrganizer.status}
+              </Badge>
+            </div>
+            <div className="modal-actions">
+              <span />
+              <Button variant="primary" onClick={() => setSelectedOrganizer(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {addOpen && (
+        <Modal title="Add Workshop Organizer" onClose={() => setAddOpen(false)}>
+          <form className="form-grid" onSubmit={handleAddOrganizer}>
+            <div className="field">
+              <label htmlFor="new-org-name">Full Name</label>
+              <input
+                id="new-org-name"
+                required
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Jordan Lee"
+              />
+            </div>
+            <div className="form-row">
+              <div className="field">
+                <label htmlFor="new-org-email">Email</label>
+                <input
+                  id="new-org-email"
+                  type="email"
+                  required
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="jordan@workvia.app"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="new-org-phone">Phone</label>
+                <input
+                  id="new-org-phone"
+                  type="tel"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  placeholder="+1 (555) 234-5678"
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="new-org-cat">Category</label>
+              <select
+                id="new-org-cat"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="modal-actions">
+              <span />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Button variant="secondary" onClick={() => setAddOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary">
+                  Add Organizer
+                </Button>
+              </div>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
+}

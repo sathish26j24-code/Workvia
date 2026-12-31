@@ -208,11 +208,17 @@ export function Dashboard() {
             </>
           )}
 
-          {activeSection === 'organizers' && <WorkshopOrganizersPage users={users} />}
+          {activeSection === 'organizers' && (
+            <WorkshopOrganizersPage onActivityChange={loadActivities} />
+          )}
 
-          {activeSection === 'workshops' && <WorkshopsPage users={users} />}
+          {activeSection === 'workshops' && (
+            <WorkshopsPage users={users} onActivityChange={loadActivities} />
+          )}
 
-          {activeSection === 'community' && <CommunityNeedsPage />}
+          {activeSection === 'community' && (
+            <CommunityNeedsPage onActivityChange={loadActivities} />
+          )}
 
           {activeSection === 'reports' && (
             <div className="content-section">

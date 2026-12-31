@@ -89,3 +89,41 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   status_badge TEXT NOT NULL DEFAULT 'Updated',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS organizers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  phone TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'Engineering' CHECK (category IN ('Engineering', 'Design', 'Community', 'Operations')),
+  status TEXT NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Pending', 'On Leave')),
+  workshops INTEGER NOT NULL DEFAULT 0,
+  notes TEXT NOT NULL DEFAULT '',
+  avatar_color TEXT NOT NULL DEFAULT '#2563eb',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS workshops (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  organizer TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Engineering' CHECK (category IN ('Engineering', 'Design', 'Community', 'Operations')),
+  location TEXT NOT NULL DEFAULT 'TBD',
+  date TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Scheduled' CHECK (status IN ('Scheduled', 'In Progress', 'Completed', 'Draft')),
+  color TEXT NOT NULL DEFAULT '#2563eb',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS community_needs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'Equipment' CHECK (category IN ('Equipment', 'Mentorship', 'Venue', 'Funding', 'Accessibility')),
+  requester TEXT NOT NULL,
+  location TEXT NOT NULL DEFAULT 'Remote',
+  priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('urgent', 'high', 'medium', 'low')),
+  status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'In Review', 'Fulfilled')),
+  requested_date TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

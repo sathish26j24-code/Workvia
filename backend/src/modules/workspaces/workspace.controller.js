@@ -1,17 +1,17 @@
 export function createWorkspaceController(workspaceService) {
   return {
-    list(req, res, next) {
+    async list(req, res, next) {
       try {
-        const workspaces = workspaceService.listForUser(req.user.id);
+        const workspaces = await workspaceService.listForUser(req.user.id);
         res.json({ workspaces });
       } catch (err) {
         next(err);
       }
     },
 
-    create(req, res, next) {
+    async create(req, res, next) {
       try {
-        const workspace = workspaceService.create(req.user.id, req.validated);
+        const workspace = await workspaceService.create(req.user.id, req.validated);
         res.status(201).json({ workspace });
       } catch (err) {
         next(err);

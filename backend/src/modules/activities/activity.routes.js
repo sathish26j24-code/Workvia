@@ -5,7 +5,7 @@ export function createActivityRouter(db) {
   const router = Router();
   router.use(createAuthenticateMiddleware(db));
 
-  router.get('/', (req, res, next) => {
+  router.get('/', async (req, res, next) => {
     try {
       const { category } = req.query;
       const base = `
@@ -14,8 +14,8 @@ export function createActivityRouter(db) {
         FROM activity_logs
       `;
       const activities = category
-        ? db.prepare(`${base} WHERE category = ? ORDER BY id DESC LIMIT 20`).all(String(category))
-        : db.prepare(`${base} ORDER BY id DESC LIMIT 20`).all();
+        ? await db.all(`${base} WHERE category = ? ORDER BY id DESC LIMIT 20`, [String(category)])
+        : await db.all(`${base} ORDER BY id DESC LIMIT 20`);
 
       res.json({ activities });
     } catch (err) {

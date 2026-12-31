@@ -9,7 +9,8 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
 
@@ -73,9 +74,10 @@ const STATUS_TONE = {
   Draft: 'neutral',
 };
 
-export function WorkshopsPage({ users = [] }) {
+export function WorkshopsPage({ users = [], onActivityChange }) {
   const { showToast } = useToast();
-  const [workshops, setWorkshops] = useState(INITIAL_WORKSHOPS);
+  const [workshops, setWorkshops] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -91,6 +93,14 @@ export function WorkshopsPage({ users = [] }) {
   const [location, setLocation] = useState('');
   const [date, setDate] = useState('');
   const [status, setStatus] = useState('Scheduled');
+
+  useEffect(() => {
+    api
+      .listWorkshops()
+      .then((res) => setWorkshops(res.workshops))
+      .catch((err) => showToast({ title: 'Failed to load workshops', message: err.message, tone: 'danger' }))
+      .finally(() => setLoading(false));
+  }, [showToast]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -128,63 +138,58 @@ export function WorkshopsPage({ users = [] }) {
     setModalOpen(true);
   }
 
-  function handleSave(e) {
+  async function handleSave(e) {
     e.preventDefault();
-    if (editingId) {
-      setWorkshops((prev) =>
-        prev.map((w) =>
-          w.id === editingId
-            ? {
-                ...w,
-                name: name.trim(),
-                organizer: organizer.trim(),
-                category,
-                location: location.trim() || 'TBD',
-                date: date || '2027-01-15',
-                status,
-              }
-            : w
-        )
-      );
-      showToast({
-        title: 'Workshop updated',
-        message: `"${name.trim()}" has been saved.`,
-        tone: 'success',
-      });
-    } else {
-      setWorkshops((prev) => [
-        {
-          id: `ws-${Date.now()}`,
-          name: name.trim(),
-          organizer: organizer.trim(),
-          category,
-          location: location.trim() || 'TBD',
-          date: date || '2027-01-15',
-          status,
-          color: '#2563eb',
-        },
-        ...prev,
-      ]);
-      showToast({
-        title: 'Workshop created',
-        message: `"${name.trim()}" was added to workshops.`,
-        tone: 'success',
-      });
+    const payload = {
+      name: name.trim(),
+      organizer: organizer.trim(),
+      category,
+      location: location.trim() || 'TBD',
+      date: date || '2027-01-15',
+      status,
+    };
+
+    try {
+      if (editingId) {
+        const res = await api.updateWorkshop(editingId, payload);
+        setWorkshops((prev) => prev.map((w) => (w.id === editingId ? res.workshop : w)));
+        showToast({
+          title: 'Workshop updated',
+          message: `"${payload.name}" has been saved.`,
+          tone: 'success',
+        });
+      } else {
+        const res = await api.createWorkshop(payload);
+        setWorkshops((prev) => [res.workshop, ...prev]);
+        onActivityChange?.();
+        showToast({
+          title: 'Workshop created',
+          message: `"${payload.name}" was saved to the database.`,
+          tone: 'success',
+        });
+      }
+      setModalOpen(false);
+      setEditingId(null);
+    } catch (err) {
+      showToast({ title: 'Save failed', message: err.message, tone: 'danger' });
     }
-    setModalOpen(false);
-    setEditingId(null);
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!confirmDeleteWs) return;
     const target = confirmDeleteWs;
-    setWorkshops((prev) => prev.filter((w) => w.id !== target.id));
-    setConfirmDeleteWs(null);
-    showToast({
-      title: 'Workshop deleted',
-      message: `"${target.name}" was removed.`,
-      tone: 'warning',
-    });
+    try {
+      await api.deleteWorkshop(target.id);
+      setWorkshops((prev) => prev.filter((w) => w.id !== target.id));
+      setConfirmDeleteWs(null);
+      showToast({
+        title: 'Workshop deleted',
+        message: `"${target.name}" was removed.`,
+        tone: 'warning',
+      });
+    } catch (err) {
+      showToast({ title: 'Delete failed', message: err.message, tone: 'danger' });
+    }
   }
 
   return (
@@ -265,7 +270,9 @@ export function WorkshopsPage({ users = [] }) {
         </div>
       </Card>
 
-      {viewMode === 'cards' ? (
+      {loading ? (
+        <Card className="empty-state">Loading workshops from database...</Card>
+      ) : viewMode === 'cards' ? (
         <div className="directory-grid">
           {filtered.length === 0 ? (
             <Card className="empty-state" style={{ gridColumn: '1 / -1' }}>

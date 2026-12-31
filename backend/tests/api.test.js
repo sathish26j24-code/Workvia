@@ -11,8 +11,8 @@ describe('Workvia API integration', () => {
   let token;
 
   before(async () => {
-    db = createDatabase(':memory:');
-    seedDatabase(db);
+    db = await createDatabase({ client: 'sqlite', dbPath: ':memory:' });
+    await seedDatabase(db);
     const app = createApp(db);
     await new Promise((resolve) => {
       server = app.listen(0, '127.0.0.1', () => {
@@ -25,7 +25,7 @@ describe('Workvia API integration', () => {
 
   after(async () => {
     await new Promise((resolve) => server.close(resolve));
-    db.close();
+    await db.close();
   });
 
   it('returns health status', async () => {
@@ -207,5 +207,52 @@ describe('Workvia API integration', () => {
     });
     const orgData = await orgRes.json();
     assert.ok(orgData.activities.some((a) => a.category === 'organizer_registration'));
+  });
+
+  it('persists organizers, workshops, and community needs via REST APIs', async () => {
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@workvia.app', password: 'workvia123' }),
+    });
+    const { token: freshToken } = await loginRes.json();
+    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${freshToken}` };
+
+    const orgCreate = await fetch(`${baseUrl}/api/organizers`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        name: 'Devon Brooks',
+        email: 'devon@workvia.app',
+        phone: '+1 555 901 2233',
+        category: 'Engineering',
+      }),
+    });
+    assert.equal(orgCreate.status, 201);
+
+    const wsCreate = await fetch(`${baseUrl}/api/workshops`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        name: 'MySQL Scaling Clinic',
+        organizer: 'Devon Brooks',
+        category: 'Engineering',
+        location: 'Room 404',
+        date: '2027-01-20',
+      }),
+    });
+    assert.equal(wsCreate.status, 201);
+
+    const needCreate = await fetch(`${baseUrl}/api/community-needs`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        title: 'Projector Adapter',
+        requester: 'Devon Brooks',
+        category: 'Equipment',
+        priority: 'high',
+      }),
+    });
+    assert.equal(needCreate.status, 201);
   });
 });

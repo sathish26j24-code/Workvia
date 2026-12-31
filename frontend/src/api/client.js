@@ -77,4 +77,20 @@ export const api = {
     request(`/tasks/${taskId}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
   listActivities: (category) =>
     request(`/activities${category ? `?category=${encodeURIComponent(category)}` : ''}`),
+  listOrganizers: () => request('/organizers'),
+  createOrganizer: (payload) => request('/organizers', { method: 'POST', body: JSON.stringify(payload) }),
+  updateOrganizer: (id, payload) =>
+    request(`/organizers/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteOrganizer: (id) => request(`/organizers/${id}`, { method: 'DELETE' }),
+  listWorkshops: () => request('/workshops'),
+  createWorkshop: (payload) => request('/workshops', { method: 'POST', body: JSON.stringify(payload) }),
+  updateWorkshop: (id, payload) =>
+    request(`/workshops/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteWorkshop: (id) => request(`/workshops/${id}`, { method: 'DELETE' }),
+  listCommunityNeeds: () => request('/community-needs'),
+  createCommunityNeed: (payload) =>
+    request('/community-needs', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCommunityNeed: (id, payload) =>
+    request(`/community-needs/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteCommunityNeed: (id) => request(`/community-needs/${id}`, { method: 'DELETE' }),
 };

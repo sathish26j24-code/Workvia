@@ -2,48 +2,52 @@ import { AppError } from '../../middleware/errorHandler.js';
 
 export function createProjectService(db) {
   return {
-    list(workspaceId) {
+    async list(workspaceId) {
       const baseQuery = `
         SELECT p.id, p.workspace_id AS workspaceId, p.name, p.description, p.color, p.status,
                p.created_at AS createdAt,
                COUNT(t.id) AS totalTasks,
-               SUM(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END) AS completedTasks
+               COALESCE(SUM(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END), 0) AS completedTasks
         FROM projects p
         LEFT JOIN tasks t ON t.project_id = p.id
       `;
 
       if (workspaceId) {
-        return db
-          .prepare(`${baseQuery} WHERE p.workspace_id = ? GROUP BY p.id ORDER BY p.id ASC`)
-          .all(Number(workspaceId));
+        return db.all(
+          `${baseQuery} WHERE p.workspace_id = ? GROUP BY p.id, p.workspace_id, p.name, p.description, p.color, p.status, p.created_at ORDER BY p.id ASC`,
+          [Number(workspaceId)]
+        );
       }
 
-      return db.prepare(`${baseQuery} GROUP BY p.id ORDER BY p.id ASC`).all();
+      return db.all(
+        `${baseQuery} GROUP BY p.id, p.workspace_id, p.name, p.description, p.color, p.status, p.created_at ORDER BY p.id ASC`
+      );
     },
 
-    create({ workspaceId, name, description, color }) {
-      const workspace = db.prepare('SELECT id FROM workspaces WHERE id = ?').get(workspaceId);
+    async create({ workspaceId, name, description, color }) {
+      const workspace = await db.get('SELECT id FROM workspaces WHERE id = ?', [workspaceId]);
       if (!workspace) {
         throw new AppError('Workspace not found', 404);
       }
 
-      const result = db
-        .prepare('INSERT INTO projects (workspace_id, name, description, color) VALUES (?, ?, ?, ?)')
-        .run(workspaceId, name, description, color);
+      const result = await db.run(
+        'INSERT INTO projects (workspace_id, name, description, color) VALUES (?, ?, ?, ?)',
+        [workspaceId, name, description, color]
+      );
 
-      db.prepare(
-        'INSERT INTO activity_logs (category, actor_name, title, description, status_badge) VALUES (?, ?, ?, ?, ?)'
-      ).run('workshop_update', 'Workspace Organizer', `Workshop created: ${name}`, description || 'New project workspace added', 'Active');
+      await db.run(
+        'INSERT INTO activity_logs (category, actor_name, title, description, status_badge) VALUES (?, ?, ?, ?, ?)',
+        ['workshop_update', 'Workspace Organizer', `Project created: ${name}`, description || 'New project workspace added', 'Active']
+      );
 
-      return db
-        .prepare(
-          'SELECT id, workspace_id AS workspaceId, name, description, color, status, created_at AS createdAt FROM projects WHERE id = ?'
-        )
-        .get(Number(result.lastInsertRowid));
+      return db.get(
+        'SELECT id, workspace_id AS workspaceId, name, description, color, status, created_at AS createdAt FROM projects WHERE id = ?',
+        [result.lastInsertRowid]
+      );
     },
 
-    update(projectId, updates) {
-      const existing = db.prepare('SELECT * FROM projects WHERE id = ?').get(projectId);
+    async update(projectId, updates) {
+      const existing = await db.get('SELECT * FROM projects WHERE id = ?', [projectId]);
       if (!existing) throw new AppError('Project not found', 404);
 
       const next = {
@@ -53,23 +57,19 @@ export function createProjectService(db) {
         status: updates.status ?? existing.status,
       };
 
-      db.prepare('UPDATE projects SET name = ?, description = ?, color = ?, status = ? WHERE id = ?').run(
-        next.name,
-        next.description,
-        next.color,
-        next.status,
-        projectId
+      await db.run(
+        'UPDATE projects SET name = ?, description = ?, color = ?, status = ? WHERE id = ?',
+        [next.name, next.description, next.color, next.status, projectId]
       );
 
-      return db
-        .prepare(
-          'SELECT id, workspace_id AS workspaceId, name, description, color, status, created_at AS createdAt FROM projects WHERE id = ?'
-        )
-        .get(projectId);
+      return db.get(
+        'SELECT id, workspace_id AS workspaceId, name, description, color, status, created_at AS createdAt FROM projects WHERE id = ?',
+        [projectId]
+      );
     },
 
-    remove(projectId) {
-      const result = db.prepare('DELETE FROM projects WHERE id = ?').run(projectId);
+    async remove(projectId) {
+      const result = await db.run('DELETE FROM projects WHERE id = ?', [projectId]);
       if (result.changes === 0) throw new AppError('Project not found', 404);
     },
   };

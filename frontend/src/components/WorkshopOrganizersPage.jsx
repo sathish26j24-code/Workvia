@@ -12,7 +12,8 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
 
@@ -102,9 +103,10 @@ function buildInitialOrganizers(users) {
   return [...fromUsers, ...directoryExtras.filter((e) => !existingEmails.has(e.email))];
 }
 
-export function WorkshopOrganizersPage({ users = [] }) {
+export function WorkshopOrganizersPage({ onActivityChange }) {
   const { showToast } = useToast();
-  const [organizers, setOrganizers] = useState(() => buildInitialOrganizers(users));
+  const [organizers, setOrganizers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -121,6 +123,14 @@ export function WorkshopOrganizersPage({ users = [] }) {
   const [newStatus, setNewStatus] = useState('Active');
   const [newWorkshops, setNewWorkshops] = useState('1');
   const [newNotes, setNewNotes] = useState('');
+
+  useEffect(() => {
+    api
+      .listOrganizers()
+      .then((res) => setOrganizers(res.organizers))
+      .catch((err) => showToast({ title: 'Failed to load organizers', message: err.message, tone: 'danger' }))
+      .finally(() => setLoading(false));
+  }, [showToast]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -141,28 +151,36 @@ export function WorkshopOrganizersPage({ users = [] }) {
   const startIndex = (safePage - 1) * PAGE_SIZE;
   const pageRows = filtered.slice(startIndex, startIndex + PAGE_SIZE);
 
-  function handleToggleActive(org) {
+  async function handleToggleActive(org) {
     const nextStatus = org.status === 'Active' ? 'Pending' : 'Active';
-    setOrganizers((prev) =>
-      prev.map((item) => (item.id === org.id ? { ...item, status: nextStatus } : item))
-    );
-    showToast({
-      title: 'Status updated',
-      message: `${org.name} is now ${nextStatus}.`,
-      tone: 'info',
-    });
+    try {
+      const res = await api.updateOrganizer(org.id, { status: nextStatus });
+      setOrganizers((prev) => prev.map((item) => (item.id === org.id ? res.organizer : item)));
+      showToast({
+        title: 'Status updated',
+        message: `${org.name} is now ${nextStatus}.`,
+        tone: 'info',
+      });
+    } catch (err) {
+      showToast({ title: 'Update failed', message: err.message, tone: 'danger' });
+    }
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!confirmDeleteOrg) return;
     const target = confirmDeleteOrg;
-    setOrganizers((prev) => prev.filter((org) => org.id !== target.id));
-    setConfirmDeleteOrg(null);
-    showToast({
-      title: 'Organizer removed',
-      message: `${target.name} has been deleted from the directory.`,
-      tone: 'warning',
-    });
+    try {
+      await api.deleteOrganizer(target.id);
+      setOrganizers((prev) => prev.filter((org) => org.id !== target.id));
+      setConfirmDeleteOrg(null);
+      showToast({
+        title: 'Organizer removed',
+        message: `${target.name} has been deleted from the database.`,
+        tone: 'warning',
+      });
+    } catch (err) {
+      showToast({ title: 'Delete failed', message: err.message, tone: 'danger' });
+    }
   }
 
   function openAddModal() {
@@ -183,55 +201,44 @@ export function WorkshopOrganizersPage({ users = [] }) {
     setAddOpen(true);
   }
 
-  function handleSaveOrganizer(e) {
+  async function handleSaveOrganizer(e) {
     e.preventDefault();
-    if (editingId) {
-      setOrganizers((prev) =>
-        prev.map((org) =>
-          org.id === editingId
-            ? {
-                ...org,
-                name: newName.trim(),
-                email: newEmail.trim(),
-                phone: newPhone.trim() || '+1 (555) 000-0000',
-                category: newCategory,
-                status: newStatus,
-                workshops: Math.max(0, Number(newWorkshops) || 0),
-                notes: newNotes.trim(),
-              }
-            : org
-        )
-      );
-      showToast({
-        title: 'Organizer updated',
-        message: `Saved changes for ${newName.trim()}.`,
-        tone: 'success',
-      });
-    } else {
-      setOrganizers((prev) => [
-        {
-          id: `org-${Date.now()}`,
-          name: newName.trim(),
-          email: newEmail.trim(),
-          phone: newPhone.trim() || '+1 (555) 000-0000',
-          category: newCategory,
-          status: newStatus,
-          workshops: Math.max(0, Number(newWorkshops) || 0),
-          notes: newNotes.trim(),
-          avatarColor: '#2563eb',
-        },
-        ...prev,
-      ]);
-      setPage(1);
-      showToast({
-        title: 'Organizer added',
-        message: `${newName.trim()} was added to the directory.`,
-        tone: 'success',
-      });
+    const payload = {
+      name: newName.trim(),
+      email: newEmail.trim(),
+      phone: newPhone.trim() || '+1 (555) 000-0000',
+      category: newCategory,
+      status: newStatus,
+      workshops: Math.max(0, Number(newWorkshops) || 0),
+      notes: newNotes.trim(),
+    };
+
+    try {
+      if (editingId) {
+        const res = await api.updateOrganizer(editingId, payload);
+        setOrganizers((prev) => prev.map((org) => (org.id === editingId ? res.organizer : org)));
+        showToast({
+          title: 'Organizer updated',
+          message: `Saved changes for ${payload.name}.`,
+          tone: 'success',
+        });
+      } else {
+        const res = await api.createOrganizer(payload);
+        setOrganizers((prev) => [res.organizer, ...prev]);
+        setPage(1);
+        onActivityChange?.();
+        showToast({
+          title: 'Organizer added',
+          message: `${payload.name} was saved to the database.`,
+          tone: 'success',
+        });
+      }
+      resetAddForm();
+      setEditingId(null);
+      setAddOpen(false);
+    } catch (err) {
+      showToast({ title: 'Save failed', message: err.message, tone: 'danger' });
     }
-    resetAddForm();
-    setEditingId(null);
-    setAddOpen(false);
   }
 
   function resetAddForm() {
@@ -322,7 +329,13 @@ export function WorkshopOrganizersPage({ users = [] }) {
               </tr>
             </thead>
             <tbody>
-              {pageRows.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="empty-state">
+                    Loading organizers from database...
+                  </td>
+                </tr>
+              ) : pageRows.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="empty-state">
                     No workshop organizers match your current filters.

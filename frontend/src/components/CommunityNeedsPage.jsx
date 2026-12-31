@@ -6,7 +6,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
 
@@ -85,9 +86,10 @@ const PRIORITY_META = {
   low: { label: 'Low', tone: 'neutral', dot: 'var(--text-muted)' },
 };
 
-export function CommunityNeedsPage() {
+export function CommunityNeedsPage({ onActivityChange }) {
   const { showToast } = useToast();
-  const [needs, setNeeds] = useState(INITIAL_NEEDS);
+  const [needs, setNeeds] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
@@ -104,6 +106,14 @@ export function CommunityNeedsPage() {
   const [location, setLocation] = useState('');
   const [priority, setPriority] = useState('medium');
   const [status, setStatus] = useState('Open');
+
+  useEffect(() => {
+    api
+      .listCommunityNeeds()
+      .then((res) => setNeeds(res.needs))
+      .catch((err) => showToast({ title: 'Failed to load community needs', message: err.message, tone: 'danger' }))
+      .finally(() => setLoading(false));
+  }, [showToast]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -149,77 +159,76 @@ export function CommunityNeedsPage() {
     setModalOpen(true);
   }
 
-  function handleSave(e) {
+  async function handleSave(e) {
     e.preventDefault();
-    if (editingId) {
-      setNeeds((prev) =>
-        prev.map((n) =>
-          n.id === editingId
-            ? {
-                ...n,
-                title: title.trim(),
-                description: description.trim(),
-                category,
-                requester: requester.trim() || 'Community Member',
-                location: location.trim() || 'Remote',
-                priority,
-                status,
-              }
-            : n
-        )
-      );
-      showToast({
-        title: 'Community need updated',
-        message: `"${title.trim()}" has been saved.`,
-        tone: 'success',
-      });
-    } else {
-      setNeeds((prev) => [
-        {
-          id: `need-${Date.now()}`,
-          title: title.trim(),
-          description: description.trim(),
-          category,
-          requester: requester.trim() || 'Community Member',
-          location: location.trim() || 'Remote',
-          priority,
-          status,
-          date: new Date().toISOString().slice(0, 10),
-        },
-        ...prev,
-      ]);
-      showToast({
-        title: 'Community need logged',
-        message: `"${title.trim()}" added to the tracker.`,
-        tone: 'success',
-      });
+    const payload = {
+      title: title.trim(),
+      description: description.trim(),
+      category,
+      requester: requester.trim() || 'Community Member',
+      location: location.trim() || 'Remote',
+      priority,
+      status,
+    };
+
+    try {
+      if (editingId) {
+        const res = await api.updateCommunityNeed(editingId, payload);
+        setNeeds((prev) => prev.map((n) => (n.id === editingId ? res.need : n)));
+        onActivityChange?.();
+        showToast({
+          title: 'Community need updated',
+          message: `"${payload.title}" has been saved.`,
+          tone: 'success',
+        });
+      } else {
+        const res = await api.createCommunityNeed(payload);
+        setNeeds((prev) => [res.need, ...prev]);
+        onActivityChange?.();
+        showToast({
+          title: 'Community need logged',
+          message: `"${payload.title}" saved to the database.`,
+          tone: 'success',
+        });
+      }
+      setModalOpen(false);
+      setEditingId(null);
+    } catch (err) {
+      showToast({ title: 'Save failed', message: err.message, tone: 'danger' });
     }
-    setModalOpen(false);
-    setEditingId(null);
   }
 
-  function handleMarkFulfilled(item) {
+  async function handleMarkFulfilled(item) {
     const nextStatus = item.status === 'Fulfilled' ? 'Open' : 'Fulfilled';
-    setNeeds((prev) =>
-      prev.map((n) => (n.id === item.id ? { ...n, status: nextStatus } : n))
-    );
-    showToast({
-      title: `Marked as ${nextStatus}`,
-      message: item.title,
-      tone: nextStatus === 'Fulfilled' ? 'success' : 'info',
-    });
+    try {
+      const res = await api.updateCommunityNeed(item.id, { status: nextStatus });
+      setNeeds((prev) => prev.map((n) => (n.id === item.id ? res.need : n)));
+      onActivityChange?.();
+      showToast({
+        title: `Marked as ${nextStatus}`,
+        message: item.title,
+        tone: nextStatus === 'Fulfilled' ? 'success' : 'info',
+      });
+    } catch (err) {
+      showToast({ title: 'Update failed', message: err.message, tone: 'danger' });
+    }
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!confirmDeleteNeed) return;
     const target = confirmDeleteNeed;
-    setNeeds((prev) => prev.filter((n) => n.id !== target.id));
-    setConfirmDeleteNeed(null);
-    showToast({
-      title: 'Record deleted',
-      message: `"${target.title}" was removed.`,
-      tone: 'warning',
-    });
+    try {
+      await api.deleteCommunityNeed(target.id);
+      setNeeds((prev) => prev.filter((n) => n.id !== target.id));
+      setConfirmDeleteNeed(null);
+      showToast({
+        title: 'Record deleted',
+        message: `"${target.title}" was removed.`,
+        tone: 'warning',
+      });
+    } catch (err) {
+      showToast({ title: 'Delete failed', message: err.message, tone: 'danger' });
+    }
   }
 
   return (
@@ -308,7 +317,13 @@ export function CommunityNeedsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="empty-state">
+                    Loading community needs from database...
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="empty-state">
                     No community needs match your current search or filters.

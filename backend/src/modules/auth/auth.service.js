@@ -1,13 +1,22 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { AppError } from '../../middleware/errorHandler.js';
 
 const AVATAR_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
 
-function signToken(user) {
+function issueSessionToken(db, user) {
+  const tokenId = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  db.prepare('INSERT INTO sessions (user_id, token_id, expires_at) VALUES (?, ?, ?)').run(
+    user.id,
+    tokenId,
+    expiresAt
+  );
+
   return jwt.sign(
-    { sub: user.id, email: user.email, name: user.name },
+    { sub: user.id, email: user.email, name: user.name, jti: tokenId },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn }
   );
@@ -52,7 +61,7 @@ export function createAuthService(db) {
         .run(Number(wsResult.lastInsertRowid), 'Getting Started', 'First project in your Workvia workspace', '#6366f1');
 
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-      return { token: signToken(user), user: sanitizeUser(user) };
+      return { token: issueSessionToken(db, user), user: sanitizeUser(user) };
     },
 
     login({ email, password }) {
@@ -60,7 +69,13 @@ export function createAuthService(db) {
       if (!user || !bcrypt.compareSync(password, user.password_hash)) {
         throw new AppError('Invalid email or password', 401);
       }
-      return { token: signToken(user), user: sanitizeUser(user) };
+      return { token: issueSessionToken(db, user), user: sanitizeUser(user) };
+    },
+
+    logout(tokenId) {
+      if (tokenId) {
+        db.prepare('UPDATE sessions SET revoked = 1 WHERE token_id = ?').run(tokenId);
+      }
     },
 
     getProfile(userId) {

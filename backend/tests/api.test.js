@@ -166,4 +166,24 @@ describe('Workvia API integration', () => {
     });
     assert.equal(loginRes.status, 200);
   });
+
+  it('validates invalid registration input and revokes JWT session on logout', async () => {
+    const badRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'A', email: 'not-an-email', password: '123' }),
+    });
+    assert.equal(badRes.status, 400);
+
+    const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(logoutRes.status, 204);
+
+    const meAfterLogout = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(meAfterLogout.status, 401);
+  });
 });

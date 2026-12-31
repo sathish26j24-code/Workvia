@@ -34,9 +34,17 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
-  function logout() {
-    setToken(null);
-    setUser(null);
+  async function logout() {
+    try {
+      if (getToken()) {
+        await api.logout();
+      }
+    } catch {
+      // Ignore network/expired errors during local sign-out
+    } finally {
+      setToken(null);
+      setUser(null);
+    }
   }
 
   return (

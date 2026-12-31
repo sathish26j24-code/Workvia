@@ -18,6 +18,15 @@ export function createAuthController(authService) {
       }
     },
 
+    logout(req, res, next) {
+      try {
+        authService.logout(req.user.tokenId);
+        res.status(204).send();
+      } catch (err) {
+        next(err);
+      }
+    },
+
     me(req, res, next) {
       try {
         const user = authService.getProfile(req.user.id);

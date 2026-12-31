@@ -16,6 +16,19 @@
 
 ## 2. Workflows
 
+```mermaid
+flowchart LR
+  U["End User (Web / Android APK)"] --> A["Auth & Session Guard (Login / Register / Reset)"]
+  A -->|JWT Token| D["Dashboard & Collapsible Sidebar"]
+  D --> O["Workshop Organizers"]
+  D --> W["Workshops (Cards & Table)"]
+  D --> C["Community Needs"]
+  D --> R["Reports & Analytics"]
+  O & W & C & R --> API["Express REST API + Zod Validation"]
+  API --> DB[("MySQL / SQLite Database")]
+  U -.->|Offline / Standalone APK| LS[("localStore.js Fallback")]
+```
+
 ### A. Technical Workflow (Architecture & Build Pipeline)
 1. **Frontend (`frontend/`)**:
    - Built with **React 19 + Vite** and `lucide-react` icons.

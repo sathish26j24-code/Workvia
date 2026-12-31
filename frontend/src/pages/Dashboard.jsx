@@ -28,6 +28,7 @@ const SECTION_TITLES = {
 export function Dashboard() {
   const { user, logout } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('dashboard');
   const [workspaces, setWorkspaces] = useState([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState(null);
@@ -113,6 +114,8 @@ export function Dashboard() {
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
         activeSection={activeSection}
         onSelectSection={setActiveSection}
         workspaces={workspaces}
@@ -136,6 +139,7 @@ export function Dashboard() {
           priorityFilter={priorityFilter}
           onPriorityFilterChange={setPriorityFilter}
           onNewTask={() => setTaskModalState({ open: true, task: null })}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
         <main className="content-body">

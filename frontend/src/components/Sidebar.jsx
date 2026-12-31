@@ -11,6 +11,7 @@ import {
   Plus,
   Settings,
   Users,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { IconButton } from './ui/index.js';
@@ -27,6 +28,8 @@ const NAV_ITEMS = [
 export function Sidebar({
   collapsed,
   onToggleCollapse,
+  mobileOpen,
+  onCloseMobile,
   activeSection,
   onSelectSection,
   workspaces,
@@ -48,22 +51,38 @@ export function Sidebar({
     : 'W';
 
   return (
-    <aside
-      className={`sidebar ${collapsed ? 'collapsed' : ''}`}
-      aria-label="Workspace navigation"
-    >
-      <div className="sidebar-brand-row">
-        <div className="brand" style={{ padding: 0 }}>
-          <div className="brand-mark">W</div>
-          {!collapsed && <span className="brand-name">Workvia</span>}
-        </div>
-        <IconButton
-          icon={collapsed ? PanelLeftOpen : PanelLeftClose}
-          size={17}
-          label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={onToggleCollapse}
+    <>
+      {mobileOpen && (
+        <div
+          className="sidebar-mobile-backdrop"
+          onClick={onCloseMobile}
+          aria-hidden="true"
         />
-      </div>
+      )}
+      <aside
+        className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}
+        aria-label="Workspace navigation"
+      >
+        <div className="sidebar-brand-row">
+          <div className="brand" style={{ padding: 0 }}>
+            <div className="brand-mark">W</div>
+            {!collapsed && <span className="brand-name">Workvia</span>}
+          </div>
+          <IconButton
+            icon={collapsed ? PanelLeftOpen : PanelLeftClose}
+            size={17}
+            label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="desktop-only-btn"
+            onClick={onToggleCollapse}
+          />
+          <IconButton
+            icon={X}
+            size={17}
+            label="Close navigation"
+            className="mobile-only-btn"
+            onClick={onCloseMobile}
+          />
+        </div>
 
       {/* Primary Navigation */}
       <div>
@@ -82,7 +101,10 @@ export function Sidebar({
                 type="button"
                 title={item.label}
                 className={`nav-item ${isActive ? 'active' : ''}`}
-                onClick={() => onSelectSection(item.key)}
+                onClick={() => {
+                  onSelectSection(item.key);
+                  onCloseMobile?.();
+                }}
               >
                 <span className="nav-item-left">
                   <Icon size={16} />
@@ -173,5 +195,6 @@ export function Sidebar({
         {!collapsed && <IconButton icon={LogOut} size={16} label="Sign out" onClick={logout} />}
       </div>
     </aside>
+    </>
   );
 }

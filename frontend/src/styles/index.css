@@ -67,6 +67,7 @@ body {
   background: var(--bg-app);
   color: var(--text-navy);
   line-height: 1.5;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -322,6 +323,21 @@ button {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mobile-only-btn {
+  display: none;
+}
+
+.sidebar-mobile-backdrop {
+  display: none;
 }
 
 .topbar-title h1 {
@@ -2108,21 +2124,37 @@ button {
 }
 
 @media (max-width: 768px) {
-  .analytics-grid,
-  .directory-grid {
-    grid-template-columns: 1fr;
+  .desktop-only-btn {
+    display: none;
+  }
+  .mobile-only-btn {
+    display: inline-flex;
+  }
+  .sidebar-mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(226, 232, 240, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 45;
   }
   .app-shell {
     flex-direction: column;
   }
   .sidebar {
-    width: 100%;
-    height: auto;
-    position: static;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    padding: 16px;
-    gap: 16px;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 272px;
+    height: 100vh;
+    z-index: 50;
+    transform: translateX(-105%);
+    transition: transform var(--transition-base);
+    box-shadow: var(--shadow-md);
+  }
+  .sidebar.mobile-open {
+    transform: translateX(0);
   }
   .topbar {
     padding: 14px 18px;
@@ -2137,6 +2169,10 @@ button {
   .content-body {
     padding: 18px;
     gap: 20px;
+  }
+  .analytics-grid,
+  .directory-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2154,6 +2190,18 @@ button {
   .topbar-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+  .profile-menu {
+    max-width: calc(100vw - 24px);
+  }
+  .modal-actions {
+    flex-wrap: wrap;
+  }
+  .table-pagination {
+    justify-content: center;
+  }
+  .donut-layout {
+    justify-content: center;
   }
 }
 

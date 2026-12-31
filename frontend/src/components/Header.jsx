@@ -1,5 +1,5 @@
-import { Plus, Search } from 'lucide-react';
-import { Button } from './ui/index.js';
+import { Menu, Plus, Search } from 'lucide-react';
+import { Button, IconButton } from './ui/index.js';
 import { UserProfileDropdown } from './UserProfileDropdown.jsx';
 
 export function Header({
@@ -10,12 +10,22 @@ export function Header({
   priorityFilter,
   onPriorityFilterChange,
   onNewTask,
+  onOpenMobileMenu,
 }) {
   return (
     <header className="topbar">
-      <div className="topbar-title">
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
+      <div className="topbar-left">
+        <IconButton
+          icon={Menu}
+          size={20}
+          label="Open navigation menu"
+          className="mobile-only-btn"
+          onClick={onOpenMobileMenu}
+        />
+        <div className="topbar-title">
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
       </div>
 
       <div className="topbar-actions">

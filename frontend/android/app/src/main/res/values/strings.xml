@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Workvia</string>
+    <string name="title_activity_main">Workvia</string>
+    <string name="package_name">com.workvia.app</string>
+    <string name="custom_url_scheme">com.workvia.app</string>
+</resources>

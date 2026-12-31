@@ -1,0 +1,9 @@
+{
+  "appId": "com.workvia.app",
+  "appName": "Workvia",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

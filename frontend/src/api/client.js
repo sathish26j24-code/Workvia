@@ -1,4 +1,9 @@
 const TOKEN_KEY = 'workvia_token';
+const API_BASE =
+  import.meta.env.VITE_API_BASE ||
+  (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()
+    ? 'http://10.0.2.2:4000/api'
+    : '/api');
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -20,7 +25,7 @@ async function request(path, options = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(`/api${path}`, { ...options, headers });
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
   if (response.status === 204) {
     return null;

@@ -37,8 +37,17 @@ export function KanbanBoard({ tasks, onSelectTask, onMoveTask }) {
                 <Card
                   key={task.id}
                   interactive
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open task ${task.title}`}
                   className="task-card"
                   onClick={() => onSelectTask(task)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectTask(task);
+                    }
+                  }}
                 >
                   <div className="task-card-top">
                     <span className="project-badge">

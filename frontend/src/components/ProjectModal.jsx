@@ -66,6 +66,7 @@ export function ProjectModal({ workspaceId, onClose, onCreated }) {
                   border: color === c ? '3px solid var(--text-navy)' : '2px solid transparent',
                 }}
                 aria-label={`Select color ${c}`}
+                aria-pressed={color === c}
               />
             ))}
           </div>

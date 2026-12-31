@@ -18,7 +18,7 @@ export function Header({
 
       <div className="topbar-actions">
         <div className="search-box">
-          <Search size={15} color="#94a3b8" />
+          <Search size={15} color="var(--text-muted)" />
           <input
             type="search"
             placeholder="Search tasks..."

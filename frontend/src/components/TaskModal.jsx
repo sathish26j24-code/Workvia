@@ -213,7 +213,7 @@ export function TaskModal({ task, projects, users, defaultProjectId, onClose, on
               <div key={c.id} className="comment-item">
                 <div className="comment-header">
                   <span>{c.authorName}</span>
-                  <span style={{ color: '#94a3b8', fontWeight: 400 }}>{c.createdAt}</span>
+                  <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>{c.createdAt}</span>
                 </div>
                 <div className="comment-body">{c.body}</div>
               </div>

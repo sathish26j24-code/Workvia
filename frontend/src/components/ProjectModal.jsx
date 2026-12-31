@@ -71,7 +71,7 @@ export function ProjectModal({ workspaceId, onClose, onCreated }) {
                     height: 26,
                     borderRadius: '50%',
                     background: c,
-                    border: color === c ? '3px solid #0f172a' : '2px solid transparent',
+                    border: color === c ? '3px solid var(--text-navy)' : '2px solid transparent',
                   }}
                   aria-label={`Select color ${c}`}
                 />

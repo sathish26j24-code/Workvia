@@ -3,11 +3,19 @@ import { z } from 'zod';
 import { createAuthenticateMiddleware } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { validate } from '../../middleware/validate.js';
+import { parseListQuery } from '../../utils/queryParams.js';
 
 const organizerCreateSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  email: z.string().trim().email().toLowerCase(),
-  phone: z.string().trim().max(40).optional().default(''),
+  name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(120),
+  email: z.string().trim().email('Valid email address is required').toLowerCase(),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[\d\s+\-().]{7,20}$/.test(v), {
+      message: 'Phone number must be 7-20 valid characters',
+    })
+    .optional()
+    .default(''),
   category: z.enum(['Engineering', 'Design', 'Community', 'Operations']).optional().default('Engineering'),
   status: z.enum(['Active', 'Pending', 'On Leave']).optional().default('Active'),
   workshops: z.number().int().min(0).max(999).optional().default(0),
@@ -16,18 +24,59 @@ const organizerCreateSchema = z.object({
 
 const organizerUpdateSchema = organizerCreateSchema.partial();
 
+const SORT_MAP = {
+  id: 'id',
+  name: 'name',
+  category: 'category',
+  status: 'status',
+  workshops: 'workshops',
+};
+
 export function createOrganizerRouter(db) {
   const router = Router();
   router.use(createAuthenticateMiddleware(db));
 
-  router.get('/', async (_req, res, next) => {
+  router.get('/', async (req, res, next) => {
     try {
+      const { search, sortColumn, sortDirection, page, limit, offset } = parseListQuery(req.query, {
+        sortMap: SORT_MAP,
+        defaultSort: 'id',
+      });
+
+      const clauses = [];
+      const params = [];
+
+      if (search) {
+        clauses.push('(LOWER(name) LIKE ? OR LOWER(email) LIKE ? OR LOWER(phone) LIKE ?)');
+        const pat = `%${search}%`;
+        params.push(pat, pat, pat);
+      }
+      if (req.query.category) {
+        clauses.push('category = ?');
+        params.push(String(req.query.category));
+      }
+      if (req.query.status) {
+        clauses.push('status = ?');
+        params.push(String(req.query.status));
+      }
+
+      const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      const countRow = await db.get(`SELECT COUNT(*) AS total FROM organizers ${where}`, params);
+      const total = Number(countRow.total);
+
       const organizers = await db.all(
         `SELECT id, name, email, phone, category, status, workshops, notes,
                 avatar_color AS avatarColor, created_at AS createdAt
-         FROM organizers ORDER BY id DESC`
+         FROM organizers ${where}
+         ORDER BY ${sortColumn} ${sortDirection}
+         LIMIT ? OFFSET ?`,
+        [...params, limit, offset]
       );
-      res.json({ organizers });
+
+      res.json({
+        organizers,
+        pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      });
     } catch (err) {
       next(err);
     }

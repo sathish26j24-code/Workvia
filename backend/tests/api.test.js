@@ -254,5 +254,23 @@ describe('Workvia API integration', () => {
       }),
     });
     assert.equal(needCreate.status, 201);
+
+    // Server-side search, sorting, filtering, pagination & validation
+    const orgList = await fetch(
+      `${baseUrl}/api/organizers?search=devon&sortBy=name&sortOrder=asc&page=1&limit=5`,
+      { headers }
+    );
+    assert.equal(orgList.status, 200);
+    const orgPayload = await orgList.json();
+    assert.equal(orgPayload.organizers.length, 1);
+    assert.equal(orgPayload.pagination.page, 1);
+    assert.equal(orgPayload.pagination.total, 1);
+
+    const invalidOrg = await fetch(`${baseUrl}/api/organizers`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'A', email: 'bad', phone: 'x' }),
+    });
+    assert.equal(invalidOrg.status, 400);
   });
 });

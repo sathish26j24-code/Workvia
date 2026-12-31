@@ -77,17 +77,38 @@ export const api = {
     request(`/tasks/${taskId}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
   listActivities: (category) =>
     request(`/activities${category ? `?category=${encodeURIComponent(category)}` : ''}`),
-  listOrganizers: () => request('/organizers'),
+  listOrganizers: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') query.set(k, String(v));
+    });
+    const qs = query.toString();
+    return request(`/organizers${qs ? `?${qs}` : ''}`);
+  },
   createOrganizer: (payload) => request('/organizers', { method: 'POST', body: JSON.stringify(payload) }),
   updateOrganizer: (id, payload) =>
     request(`/organizers/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteOrganizer: (id) => request(`/organizers/${id}`, { method: 'DELETE' }),
-  listWorkshops: () => request('/workshops'),
+  listWorkshops: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') query.set(k, String(v));
+    });
+    const qs = query.toString();
+    return request(`/workshops${qs ? `?${qs}` : ''}`);
+  },
   createWorkshop: (payload) => request('/workshops', { method: 'POST', body: JSON.stringify(payload) }),
   updateWorkshop: (id, payload) =>
     request(`/workshops/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteWorkshop: (id) => request(`/workshops/${id}`, { method: 'DELETE' }),
-  listCommunityNeeds: () => request('/community-needs'),
+  listCommunityNeeds: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') query.set(k, String(v));
+    });
+    const qs = query.toString();
+    return request(`/community-needs${qs ? `?${qs}` : ''}`);
+  },
   createCommunityNeed: (payload) =>
     request('/community-needs', { method: 'POST', body: JSON.stringify(payload) }),
   updateCommunityNeed: (id, payload) =>

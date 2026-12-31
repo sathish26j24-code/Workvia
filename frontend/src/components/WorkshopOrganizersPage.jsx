@@ -1,4 +1,5 @@
 import {
+  ArrowUpDown,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -12,7 +13,7 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
@@ -106,15 +107,19 @@ function buildInitialOrganizers(users) {
 export function WorkshopOrganizersPage({ onActivityChange }) {
   const { showToast } = useToast();
   const [organizers, setOrganizers] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [sortBy, setSortBy] = useState('id');
+  const [sortOrder, setSortOrder] = useState('desc');
   const [page, setPage] = useState(1);
   const [selectedOrganizer, setSelectedOrganizer] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [confirmDeleteOrg, setConfirmDeleteOrg] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -124,32 +129,45 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
   const [newWorkshops, setNewWorkshops] = useState('1');
   const [newNotes, setNewNotes] = useState('');
 
+  const fetchOrganizers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.listOrganizers({
+        search,
+        category: categoryFilter,
+        status: statusFilter,
+        sortBy,
+        sortOrder,
+        page,
+        limit: PAGE_SIZE,
+      });
+      setOrganizers(res.organizers);
+      if (res.pagination) setPagination(res.pagination);
+    } catch (err) {
+      showToast({ title: 'Failed to load organizers', message: err.message, tone: 'danger' });
+    } finally {
+      setLoading(false);
+    }
+  }, [search, categoryFilter, statusFilter, sortBy, sortOrder, page, showToast]);
+
   useEffect(() => {
-    api
-      .listOrganizers()
-      .then((res) => setOrganizers(res.organizers))
-      .catch((err) => showToast({ title: 'Failed to load organizers', message: err.message, tone: 'danger' }))
-      .finally(() => setLoading(false));
-  }, [showToast]);
+    fetchOrganizers();
+  }, [fetchOrganizers]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return organizers.filter((org) => {
-      const matchesSearch =
-        !q ||
-        org.name.toLowerCase().includes(q) ||
-        org.email.toLowerCase().includes(q) ||
-        org.phone.toLowerCase().includes(q);
-      const matchesCategory = !categoryFilter || org.category === categoryFilter;
-      const matchesStatus = !statusFilter || org.status === statusFilter;
-      return matchesSearch && matchesCategory && matchesStatus;
-    });
-  }, [organizers, search, categoryFilter, statusFilter]);
+  function toggleSort(column) {
+    if (sortBy === column) {
+      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(column);
+      setSortOrder('asc');
+    }
+    setPage(1);
+  }
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = pagination.totalPages || 1;
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * PAGE_SIZE;
-  const pageRows = filtered.slice(startIndex, startIndex + PAGE_SIZE);
+  const pageRows = organizers;
 
   async function handleToggleActive(org) {
     const nextStatus = org.status === 'Active' ? 'Pending' : 'Active';
@@ -203,6 +221,21 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
 
   async function handleSaveOrganizer(e) {
     e.preventDefault();
+    setFormError('');
+
+    if (newName.trim().length < 2) {
+      setFormError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())) {
+      setFormError('Please enter a valid email address.');
+      return;
+    }
+    if (newPhone.trim() && !/^[\d\s+\-().]{7,20}$/.test(newPhone.trim())) {
+      setFormError('Phone number must be 7-20 valid characters.');
+      return;
+    }
+
     const payload = {
       name: newName.trim(),
       email: newEmail.trim(),
@@ -215,16 +248,14 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
 
     try {
       if (editingId) {
-        const res = await api.updateOrganizer(editingId, payload);
-        setOrganizers((prev) => prev.map((org) => (org.id === editingId ? res.organizer : org)));
+        await api.updateOrganizer(editingId, payload);
         showToast({
           title: 'Organizer updated',
           message: `Saved changes for ${payload.name}.`,
           tone: 'success',
         });
       } else {
-        const res = await api.createOrganizer(payload);
-        setOrganizers((prev) => [res.organizer, ...prev]);
+        await api.createOrganizer(payload);
         setPage(1);
         onActivityChange?.();
         showToast({
@@ -233,11 +264,12 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
           tone: 'success',
         });
       }
+      await fetchOrganizers();
       resetAddForm();
       setEditingId(null);
       setAddOpen(false);
     } catch (err) {
-      showToast({ title: 'Save failed', message: err.message, tone: 'danger' });
+      setFormError(err.message);
     }
   }
 
@@ -320,11 +352,27 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Organizer</th>
+                <th>
+                  <button type="button" className="sort-th-btn" onClick={() => toggleSort('name')}>
+                    Organizer <ArrowUpDown size={12} />
+                  </button>
+                </th>
                 <th>Contact</th>
-                <th>Category</th>
-                <th>Status</th>
-                <th>Workshops</th>
+                <th>
+                  <button type="button" className="sort-th-btn" onClick={() => toggleSort('category')}>
+                    Category <ArrowUpDown size={12} />
+                  </button>
+                </th>
+                <th>
+                  <button type="button" className="sort-th-btn" onClick={() => toggleSort('status')}>
+                    Status <ArrowUpDown size={12} />
+                  </button>
+                </th>
+                <th>
+                  <button type="button" className="sort-th-btn" onClick={() => toggleSort('workshops')}>
+                    Workshops <ArrowUpDown size={12} />
+                  </button>
+                </th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -426,8 +474,8 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
         {/* Pagination Footer */}
         <div className="table-pagination">
           <span className="section-meta">
-            Showing {filtered.length === 0 ? 0 : startIndex + 1}–
-            {Math.min(startIndex + PAGE_SIZE, filtered.length)} of {filtered.length} organizers
+            Showing {pagination.total === 0 ? 0 : startIndex + 1}–
+            {Math.min(startIndex + PAGE_SIZE, pagination.total)} of {pagination.total} organizers
           </span>
 
           <div className="pagination-controls">
@@ -503,6 +551,11 @@ export function WorkshopOrganizersPage({ onActivityChange }) {
           }}
         >
           <form className="form-grid" onSubmit={handleSaveOrganizer}>
+            {formError && (
+              <div className="error-banner" role="alert">
+                {formError}
+              </div>
+            )}
             <div className="organizer-form-grid">
               <div className="field">
                 <label htmlFor="new-org-name">Full Name</label>

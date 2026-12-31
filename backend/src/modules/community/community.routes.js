@@ -3,12 +3,13 @@ import { z } from 'zod';
 import { createAuthenticateMiddleware } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { validate } from '../../middleware/validate.js';
+import { parseListQuery } from '../../utils/queryParams.js';
 
 const needCreateSchema = z.object({
-  title: z.string().trim().min(2).max(180),
+  title: z.string().trim().min(2, 'Need title must be at least 2 characters').max(180),
   description: z.string().trim().max(2000).optional().default(''),
   category: z.enum(['Equipment', 'Mentorship', 'Venue', 'Funding', 'Accessibility']).optional().default('Equipment'),
-  requester: z.string().trim().min(2).max(120),
+  requester: z.string().trim().min(2, 'Requester name is required').max(120),
   location: z.string().trim().max(180).optional().default('Remote'),
   priority: z.enum(['urgent', 'high', 'medium', 'low']).optional().default('medium'),
   status: z.enum(['Open', 'In Review', 'Fulfilled']).optional().default('Open'),
@@ -16,18 +17,65 @@ const needCreateSchema = z.object({
 
 const needUpdateSchema = needCreateSchema.partial();
 
+const SORT_MAP = {
+  id: 'id',
+  title: 'title',
+  priority: 'priority',
+  status: 'status',
+  date: 'requested_date',
+};
+
 export function createCommunityNeedRouter(db) {
   const router = Router();
   router.use(createAuthenticateMiddleware(db));
 
-  router.get('/', async (_req, res, next) => {
+  router.get('/', async (req, res, next) => {
     try {
+      const { search, sortColumn, sortDirection, page, limit, offset } = parseListQuery(req.query, {
+        sortMap: SORT_MAP,
+        defaultSort: 'id',
+      });
+
+      const clauses = [];
+      const params = [];
+
+      if (search) {
+        clauses.push(
+          '(LOWER(title) LIKE ? OR LOWER(description) LIKE ? OR LOWER(requester) LIKE ? OR LOWER(location) LIKE ?)'
+        );
+        const pat = `%${search}%`;
+        params.push(pat, pat, pat, pat);
+      }
+      if (req.query.status) {
+        clauses.push('status = ?');
+        params.push(String(req.query.status));
+      }
+      if (req.query.priority) {
+        clauses.push('priority = ?');
+        params.push(String(req.query.priority));
+      }
+      if (req.query.category) {
+        clauses.push('category = ?');
+        params.push(String(req.query.category));
+      }
+
+      const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      const countRow = await db.get(`SELECT COUNT(*) AS total FROM community_needs ${where}`, params);
+      const total = Number(countRow.total);
+
       const needs = await db.all(
         `SELECT id, title, description, category, requester, location, priority, status,
                 requested_date AS date, created_at AS createdAt
-         FROM community_needs ORDER BY id DESC`
+         FROM community_needs ${where}
+         ORDER BY ${sortColumn} ${sortDirection}
+         LIMIT ? OFFSET ?`,
+        [...params, limit, offset]
       );
-      res.json({ needs });
+
+      res.json({
+        needs,
+        pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      });
     } catch (err) {
       next(err);
     }

@@ -9,7 +9,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { Badge, Button, Card, ConfirmDialog, IconButton, Modal } from './ui/index.js';
@@ -82,6 +82,9 @@ export function WorkshopsPage({ users = [], onActivityChange }) {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [sortBy, setSortBy] = useState('id');
+  const [sortOrder, setSortOrder] = useState('desc');
+  const [page, setPage] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -94,27 +97,38 @@ export function WorkshopsPage({ users = [], onActivityChange }) {
   const [date, setDate] = useState('');
   const [status, setStatus] = useState('Scheduled');
 
-  useEffect(() => {
-    api
-      .listWorkshops()
-      .then((res) => setWorkshops(res.workshops))
-      .catch((err) => showToast({ title: 'Failed to load workshops', message: err.message, tone: 'danger' }))
-      .finally(() => setLoading(false));
-  }, [showToast]);
+  const fetchWorkshops = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.listWorkshops({
+        search,
+        category: categoryFilter,
+        status: statusFilter,
+        sortBy,
+        sortOrder,
+        page,
+        limit: 12,
+      });
+      setWorkshops(res.workshops);
+    } catch (err) {
+      showToast({ title: 'Failed to load workshops', message: err.message, tone: 'danger' });
+    } finally {
+      setLoading(false);
+    }
+  }, [search, categoryFilter, statusFilter, sortBy, sortOrder, page, showToast]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return workshops.filter((w) => {
-      const matchesSearch =
-        !q ||
-        w.name.toLowerCase().includes(q) ||
-        w.organizer.toLowerCase().includes(q) ||
-        w.location.toLowerCase().includes(q);
-      const matchesCategory = !categoryFilter || w.category === categoryFilter;
-      const matchesStatus = !statusFilter || w.status === statusFilter;
-      return matchesSearch && matchesCategory && matchesStatus;
-    });
-  }, [workshops, search, categoryFilter, statusFilter]);
+  useEffect(() => {
+    fetchWorkshops();
+  }, [fetchWorkshops]);
+
+  const filtered = workshops;
+
+  function handleSortChange(val) {
+    const [col, ord] = val.split(':');
+    setSortBy(col);
+    setSortOrder(ord);
+    setPage(1);
+  }
 
   function openAddModal() {
     setEditingId(null);
@@ -266,6 +280,19 @@ export function WorkshopsPage({ users = [], onActivityChange }) {
                 {s}
               </option>
             ))}
+          </select>
+
+          <select
+            className="select-input"
+            aria-label="Sort workshops"
+            value={`${sortBy}:${sortOrder}`}
+            onChange={(e) => handleSortChange(e.target.value)}
+          >
+            <option value="id:desc">Sort: Newest</option>
+            <option value="name:asc">Name (A–Z)</option>
+            <option value="date:asc">Date (Earliest)</option>
+            <option value="date:desc">Date (Latest)</option>
+            <option value="status:asc">Status</option>
           </select>
         </div>
       </Card>

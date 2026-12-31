@@ -1812,6 +1812,23 @@ button {
   white-space: nowrap;
 }
 
+.sort-th-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  padding: 0;
+}
+
+.sort-th-btn:hover {
+  color: var(--brand);
+}
+
 .data-table td {
   padding: 13px 16px;
   border-bottom: 1px solid var(--border);

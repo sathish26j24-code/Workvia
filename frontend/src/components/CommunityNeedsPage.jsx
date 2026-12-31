@@ -131,6 +131,17 @@ export function CommunityNeedsPage({ onActivityChange }) {
     });
   }, [needs, search, statusFilter, priorityFilter, categoryFilter]);
 
+  const [sortBy, setSortBy] = useState('id');
+  const [sortOrder, setSortOrder] = useState('desc');
+
+  const sortedFiltered = useMemo(() => {
+    const dir = sortOrder === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      const av = String(a[sortBy] || '').toLowerCase();
+      const bv = String(b[sortBy] || '').toLowerCase();
+      return av.localeCompare(bv) * dir;
+    });
+  }, [filtered, sortBy, sortOrder]);
   const openCount = needs.filter((n) => n.status === 'Open').length;
   const reviewCount = needs.filter((n) => n.status === 'In Review').length;
   const fulfilledCount = needs.filter((n) => n.status === 'Fulfilled').length;
@@ -299,6 +310,21 @@ export function CommunityNeedsPage({ onActivityChange }) {
               </option>
             ))}
           </select>
+          <select
+            className="select-input"
+            aria-label="Sort community needs"
+            value={`${sortBy}:${sortOrder}`}
+            onChange={(e) => {
+              const [col, ord] = e.target.value.split(':');
+              setSortBy(col);
+              setSortOrder(ord);
+            }}
+          >
+            <option value="id:desc">Sort: Newest</option>
+            <option value="title:asc">Title (A–Z)</option>
+            <option value="priority:asc">Priority</option>
+            <option value="status:asc">Status</option>
+          </select>
         </div>
       </Card>
 
@@ -323,14 +349,14 @@ export function CommunityNeedsPage({ onActivityChange }) {
                     Loading community needs from database...
                   </td>
                 </tr>
-              ) : filtered.length === 0 ? (
+              ) : sortedFiltered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="empty-state">
                     No community needs match your current search or filters.
                   </td>
                 </tr>
               ) : (
-                filtered.map((item) => {
+                sortedFiltered.map((item) => {
                   const prio = PRIORITY_META[item.priority] || PRIORITY_META.medium;
                   return (
                     <tr key={item.id}>
@@ -386,6 +412,21 @@ export function CommunityNeedsPage({ onActivityChange }) {
               )}
             </tbody>
           </table>
+          <select
+            className="select-input"
+            aria-label="Sort community needs"
+            value={`${sortBy}:${sortOrder}`}
+            onChange={(e) => {
+              const [col, ord] = e.target.value.split(':');
+              setSortBy(col);
+              setSortOrder(ord);
+            }}
+          >
+            <option value="id:desc">Sort: Newest</option>
+            <option value="title:asc">Title (A–Z)</option>
+            <option value="priority:asc">Priority</option>
+            <option value="status:asc">Status</option>
+          </select>
         </div>
       </Card>
 

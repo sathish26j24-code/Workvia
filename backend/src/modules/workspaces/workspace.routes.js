@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../middleware/auth.js';
+import { createAuthenticateMiddleware } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { createWorkspaceController } from './workspace.controller.js';
 import { createWorkspaceSchema } from './workspace.schema.js';
@@ -10,7 +10,7 @@ export function createWorkspaceRouter(db) {
   const service = createWorkspaceService(db);
   const controller = createWorkspaceController(service);
 
-  router.use(authenticate);
+  router.use(createAuthenticateMiddleware(db));
   router.get('/', controller.list);
   router.post('/', validate(createWorkspaceSchema), controller.create);
 

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../middleware/auth.js';
+import { createAuthenticateMiddleware } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { createTaskController } from './task.controller.js';
 import { createCommentSchema, createTaskSchema, updateTaskSchema } from './task.schema.js';
@@ -10,7 +10,7 @@ export function createTaskRouter(db) {
   const service = createTaskService(db);
   const controller = createTaskController(service);
 
-  router.use(authenticate);
+  router.use(createAuthenticateMiddleware(db));
   router.get('/', controller.list);
   router.get('/:id', controller.getById);
   router.post('/', validate(createTaskSchema), controller.create);

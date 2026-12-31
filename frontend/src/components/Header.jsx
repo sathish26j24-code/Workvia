@@ -1,5 +1,6 @@
 import { Plus, Search } from 'lucide-react';
 import { Button } from './ui/index.js';
+import { UserProfileDropdown } from './UserProfileDropdown.jsx';
 
 export function Header({
   title,
@@ -44,6 +45,8 @@ export function Header({
         <Button variant="primary" icon={Plus} onClick={onNewTask}>
           New Task
         </Button>
+
+        <UserProfileDropdown />
       </div>
     </header>
   );

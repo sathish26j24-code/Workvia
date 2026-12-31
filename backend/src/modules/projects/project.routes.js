@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../middleware/auth.js';
+import { createAuthenticateMiddleware } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { createProjectController } from './project.controller.js';
 import { createProjectSchema, updateProjectSchema } from './project.schema.js';
@@ -10,7 +10,7 @@ export function createProjectRouter(db) {
   const service = createProjectService(db);
   const controller = createProjectController(service);
 
-  router.use(authenticate);
+  router.use(createAuthenticateMiddleware(db));
   router.get('/', controller.list);
   router.post('/', validate(createProjectSchema), controller.create);
   router.patch('/:id', validate(updateProjectSchema), controller.update);

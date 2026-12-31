@@ -31,7 +31,7 @@ function getPasswordStrength(value) {
 }
 
 export function AuthView() {
-  const { login, register } = useAuth();
+  const { login, register, sessionNotice, clearSessionNotice } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot'
   const [forgotStep, setForgotStep] = useState('email'); // 'email' | 'verify' | 'reset'
   const [name, setName] = useState('');
@@ -64,6 +64,7 @@ export function AuthView() {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
+    clearSessionNotice();
 
     if (mode === 'register' && password !== confirmPassword) {
       setError('Passwords do not match.');
@@ -164,6 +165,12 @@ export function AuthView() {
             <h1>{heading}</h1>
             <p>{subtitle}</p>
           </div>
+
+          {sessionNotice && !error && !successMsg && (
+            <div className="session-notice-banner" role="status">
+              <span>{sessionNotice}</span>
+            </div>
+          )}
 
           {error && (
             <div className="error-banner" role="alert">

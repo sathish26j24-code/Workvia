@@ -1,4 +1,4 @@
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus, ShieldCheck, Sparkles, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { AnalyticsCharts } from '../components/AnalyticsCharts.jsx';
@@ -10,11 +10,22 @@ import { RecentActivity } from '../components/RecentActivity.jsx';
 import { Sidebar } from '../components/Sidebar.jsx';
 import { StatsBar } from '../components/StatsBar.jsx';
 import { TaskModal } from '../components/TaskModal.jsx';
-import { Button, Card } from '../components/ui/index.js';
+import { Badge, Button, Card } from '../components/ui/index.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
+const SECTION_TITLES = {
+  dashboard: 'Workspace Dashboard',
+  organizers: 'Workshop Organizers',
+  workshops: 'Workshops & Projects',
+  community: 'Community Needs',
+  reports: 'Reports & Analytics',
+  settings: 'Workspace Settings',
+};
+
 export function Dashboard() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [activeSection, setActiveSection] = useState('dashboard');
   const [workspaces, setWorkspaces] = useState([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState(null);
   const [projects, setProjects] = useState([]);
@@ -84,9 +95,23 @@ export function Dashboard() {
   const inProgressCount = tasks.filter((t) => t.status === 'in_progress').length;
   const doneCount = tasks.filter((t) => t.status === 'done').length;
 
+  const headerTitle =
+    activeSection === 'dashboard' && activeProject
+      ? activeProject.name
+      : SECTION_TITLES[activeSection] || activeWorkspace?.name || 'Workvia';
+
+  const headerSubtitle =
+    activeSection === 'dashboard' && activeProject
+      ? activeProject.description || 'Project board'
+      : activeWorkspace?.description || 'Workspace overview';
+
   return (
     <div className="app-shell">
       <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        activeSection={activeSection}
+        onSelectSection={setActiveSection}
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspaceId}
         onSelectWorkspace={(id) => {
@@ -101,12 +126,8 @@ export function Dashboard() {
 
       <div className="main-area">
         <Header
-          title={activeProject ? activeProject.name : activeWorkspace?.name || 'Workvia'}
-          subtitle={
-            activeProject
-              ? activeProject.description || 'Project board'
-              : activeWorkspace?.description || 'Workspace overview'
-          }
+          title={headerTitle}
+          subtitle={headerSubtitle}
           search={search}
           onSearchChange={setSearch}
           priorityFilter={priorityFilter}
@@ -115,74 +136,212 @@ export function Dashboard() {
         />
 
         <main className="content-body">
-          {/* Welcome Message Banner */}
-          <Card className="welcome-card">
-            <div className="welcome-copy">
-              <span className="auth-soft-pill" style={{ marginLeft: 0, width: 'fit-content' }}>
-                <Sparkles size={12} />
-                {activeWorkspace?.name || 'Workvia Workspace'}
-              </span>
-              <h2>Welcome back, {user?.name?.split(' ')[0] || 'there'}</h2>
-              <p>
-                You have <strong>{inProgressCount}</strong> tasks in progress and{' '}
-                <strong>{doneCount}</strong> completed across{' '}
-                <strong>{projects.length}</strong> active projects.
-              </p>
-            </div>
-            <div className="welcome-actions">
-              <Button variant="secondary" onClick={() => setProjectModalOpen(true)}>
-                New Project
-              </Button>
-              <Button
-                variant="primary"
-                icon={Plus}
-                onClick={() => setTaskModalState({ open: true, task: null })}
-              >
-                Create Task
-              </Button>
-            </div>
-          </Card>
+          {activeSection === 'dashboard' && (
+            <>
+              <Card className="welcome-card">
+                <div className="welcome-copy">
+                  <span className="auth-soft-pill" style={{ marginLeft: 0, width: 'fit-content' }}>
+                    <Sparkles size={12} />
+                    {activeWorkspace?.name || 'Workvia Workspace'}
+                  </span>
+                  <h2>Welcome back, {user?.name?.split(' ')[0] || 'there'}</h2>
+                  <p>
+                    You have <strong>{inProgressCount}</strong> tasks in progress and{' '}
+                    <strong>{doneCount}</strong> completed across{' '}
+                    <strong>{projects.length}</strong> active projects.
+                  </p>
+                </div>
+                <div className="welcome-actions">
+                  <Button variant="secondary" onClick={() => setProjectModalOpen(true)}>
+                    New Project
+                  </Button>
+                  <Button
+                    variant="primary"
+                    icon={Plus}
+                    onClick={() => setTaskModalState({ open: true, task: null })}
+                  >
+                    Create Task
+                  </Button>
+                </div>
+              </Card>
 
-          {/* Summary Cards (2-col) + Quick Task Organizer Form (2-col) */}
-          <div className="content-section">
-            <div className="section-header">
-              <h2 className="section-title">Organizer Overview</h2>
-              <span className="section-meta">{tasks.length} tasks shown</span>
+              <div className="content-section">
+                <div className="section-header">
+                  <h2 className="section-title">Organizer Overview</h2>
+                  <span className="section-meta">{tasks.length} tasks shown</span>
+                </div>
+                <div className="organizer-overview-grid">
+                  <StatsBar tasks={tasks} />
+                  <QuickOrganizerForm
+                    projects={projects}
+                    defaultProjectId={activeProjectId}
+                    onCreated={() => Promise.all([loadTasks(), loadProjects(), loadActivities()])}
+                  />
+                </div>
+              </div>
+
+              <div className="content-section">
+                <div className="section-header">
+                  <h2 className="section-title">Analytics & Recent Activity</h2>
+                  <span className="section-meta">Live workspace insights</span>
+                </div>
+                <div className="insights-layout">
+                  <AnalyticsCharts tasks={tasks} projects={projects} />
+                  <RecentActivity activities={activities} />
+                </div>
+              </div>
+
+              <div className="content-section">
+                <div className="section-header">
+                  <h2 className="section-title">Task Board</h2>
+                  <span className="section-meta">Click any card to inspect or edit</span>
+                </div>
+                <KanbanBoard
+                  tasks={tasks}
+                  onSelectTask={(task) => setTaskModalState({ open: true, task })}
+                  onMoveTask={handleMoveTask}
+                />
+              </div>
+            </>
+          )}
+
+          {activeSection === 'organizers' && (
+            <div className="content-section">
+              <div className="section-header">
+                <h2 className="section-title">Registered Organizers</h2>
+                <span className="section-meta">{users.length} active members</span>
+              </div>
+              <div className="directory-grid">
+                {users.map((member) => (
+                  <Card key={member.id} className="directory-card">
+                    <div className="user-chip">
+                      <div className="avatar" style={{ background: member.avatarColor || '#2563eb' }}>
+                        {member.name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="user-meta">
+                        <div className="user-name">{member.name}</div>
+                        <div className="user-email">{member.email}</div>
+                      </div>
+                    </div>
+                    <Badge tone={member.role === 'admin' ? 'blue' : 'neutral'}>
+                      <UserPlus size={11} />
+                      {member.role}
+                    </Badge>
+                  </Card>
+                ))}
+              </div>
             </div>
-            <div className="organizer-overview-grid">
+          )}
+
+          {activeSection === 'workshops' && (
+            <div className="content-section">
+              <div className="section-header">
+                <h2 className="section-title">Workshops & Projects</h2>
+                <Button variant="primary" icon={Plus} onClick={() => setProjectModalOpen(true)}>
+                  New Workshop
+                </Button>
+              </div>
+              <div className="directory-grid">
+                {projects.map((proj) => {
+                  const total = proj.totalTasks || 0;
+                  const completed = proj.completedTasks || 0;
+                  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+                  return (
+                    <Card
+                      key={proj.id}
+                      interactive
+                      className="workshop-card"
+                      onClick={() => {
+                        setActiveProjectId(proj.id);
+                        setActiveSection('dashboard');
+                      }}
+                    >
+                      <div className="task-card-top">
+                        <span className="project-badge">
+                          <span className="dot" style={{ background: proj.color }} />
+                          <strong>{proj.name}</strong>
+                        </span>
+                        <Badge tone="blue">{pct}% done</Badge>
+                      </div>
+                      <p className="task-desc">{proj.description || 'Active workspace workshop'}</p>
+                      <div className="workshop-progress-track">
+                        <div
+                          className="workshop-progress-fill"
+                          style={{ width: `${pct}%`, background: proj.color }}
+                        />
+                      </div>
+                      <span className="section-meta">
+                        {completed} of {total} tasks completed
+                      </span>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'community' && (
+            <div className="content-section">
+              <div className="section-header">
+                <h2 className="section-title">Community Needs & Updates</h2>
+                <Button
+                  variant="primary"
+                  icon={Plus}
+                  onClick={() => setTaskModalState({ open: true, task: null })}
+                >
+                  Log Need
+                </Button>
+              </div>
+              <div className="insights-layout">
+                <KanbanBoard
+                  tasks={tasks}
+                  onSelectTask={(task) => setTaskModalState({ open: true, task })}
+                  onMoveTask={handleMoveTask}
+                />
+                <RecentActivity activities={activities} />
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'reports' && (
+            <div className="content-section">
+              <div className="section-header">
+                <h2 className="section-title">Workspace Reports</h2>
+                <span className="section-meta">Real-time completion metrics</span>
+              </div>
               <StatsBar tasks={tasks} />
-              <QuickOrganizerForm
-                projects={projects}
-                defaultProjectId={activeProjectId}
-                onCreated={() => Promise.all([loadTasks(), loadProjects(), loadActivities()])}
-              />
-            </div>
-          </div>
-
-          {/* Analytics Charts & Recent Activity */}
-          <div className="content-section">
-            <div className="section-header">
-              <h2 className="section-title">Analytics & Recent Activity</h2>
-              <span className="section-meta">Live workspace insights</span>
-            </div>
-            <div className="insights-layout">
               <AnalyticsCharts tasks={tasks} projects={projects} />
-              <RecentActivity activities={activities} />
             </div>
-          </div>
+          )}
 
-          {/* Task Board */}
-          <div className="content-section">
-            <div className="section-header">
-              <h2 className="section-title">Task Board</h2>
-              <span className="section-meta">Click any card to inspect or edit</span>
+          {activeSection === 'settings' && (
+            <div className="content-section">
+              <div className="section-header">
+                <h2 className="section-title">Account & Workspace Settings</h2>
+              </div>
+              <Card className="settings-card">
+                <div className="settings-row">
+                  <div>
+                    <strong>Signed in as</strong>
+                    <p>{user?.name} ({user?.email})</p>
+                  </div>
+                  <Badge tone="success">
+                    <ShieldCheck size={12} />
+                    Verified JWT Session
+                  </Badge>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Active Workspace</strong>
+                    <p>{activeWorkspace?.name || 'Workvia HQ'}</p>
+                  </div>
+                  <Button variant="danger" onClick={logout}>
+                    Sign out
+                  </Button>
+                </div>
+              </Card>
             </div>
-            <KanbanBoard
-              tasks={tasks}
-              onSelectTask={(task) => setTaskModalState({ open: true, task })}
-              onMoveTask={handleMoveTask}
-            />
-          </div>
+          )}
         </main>
       </div>
 

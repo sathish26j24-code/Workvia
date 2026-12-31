@@ -104,8 +104,33 @@ button {
   display: flex;
   flex-direction: column;
   padding: 20px 16px;
-  gap: 24px;
+  gap: 20px;
   flex-shrink: 0;
+  transition: width var(--transition-base), padding var(--transition-base);
+}
+
+.sidebar.collapsed {
+  width: 76px;
+  padding: 20px 12px;
+  align-items: center;
+}
+
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.sidebar.collapsed .sidebar-brand-row {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 10px;
 }
 
 .brand {
@@ -1671,6 +1696,73 @@ button {
   color: var(--text-muted);
 }
 
+/* Directory, Workshops & Settings Views */
+.directory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.directory-card {
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.workshop-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workshop-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  overflow: hidden;
+}
+
+.workshop-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width var(--transition-base);
+}
+
+.settings-card {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.settings-row strong {
+  font-size: 14px;
+  color: var(--text-navy);
+}
+
+.settings-row p {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
 .error-banner {
   background: var(--danger-bg);
   color: var(--danger);
@@ -1694,6 +1786,9 @@ button {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .insights-layout {
     grid-template-columns: 1fr;
   }
@@ -1703,7 +1798,8 @@ button {
 }
 
 @media (max-width: 768px) {
-  .analytics-grid {
+  .analytics-grid,
+  .directory-grid {
     grid-template-columns: 1fr;
   }
   .app-shell {
